@@ -2,11 +2,10 @@
 
 Measures what compaction actually costs on this GPU and fits cost(n) = a + b*n.
 
-  1. batched page copy vs n, for each page size
-  2. page-table update (building the index / scatter)
-  3. interference: attention with a competing copy stream
-  4. paged attention (gather + SDPA) under contiguous vs scattered layouts
-  5. step-time denominator: HF decode step and the roofline lower bound
+  1. batched page copy vs n, for each page size (fit of cost(n))
+  2. slot-granular move, the copy the replay issues
+  3. paged attention (gather + SDPA) under contiguous vs scattered layouts
+  4. step-time denominator: HF decode step and the roofline lower bound
 
 All timings use CUDA events with warmup and report median / P95.
 """
@@ -15,47 +14,27 @@ from __future__ import annotations
 import argparse
 import json
 import statistics
-import time
 from pathlib import Path
 
 import torch
 
-from trace_utils import FIGURES, RESULTS
+from trace_utils import RESULTS
 
 DEV = "cuda"
 
 
-def timed(fn, n_iter=50, warmup=10, pre=None):
-    """Median / P95 latency in microseconds.
-
-    `pre` runs before each timed iteration but outside the event pair. It is used to
-    flush L2 so that every measurement starts from HBM: without it, a batch that fits
-    in the 96 MB L2 on this card reports an artificially low cost.
-    """
+def timed(fn, n_iter=50, warmup=10):
+    """Median / P95 latency in microseconds."""
     for _ in range(warmup):
-        if pre is not None:
-            pre()
         fn()
     torch.cuda.synchronize()
     evs = [(torch.cuda.Event(True), torch.cuda.Event(True)) for _ in range(n_iter)]
     for s, e in evs:
-        if pre is not None:
-            pre()
         s.record(); fn(); e.record()
     torch.cuda.synchronize()
     ts = sorted(s.elapsed_time(e) * 1e3 for s, e in evs)  # us
     return {"median_us": statistics.median(ts), "p95_us": ts[int(0.95 * (len(ts) - 1))],
             "min_us": ts[0]}
-
-
-
-def make_flush(size_mb=256):
-    """A buffer larger than L2; writing it evicts cached pages before a timed run."""
-    buf = torch.empty(size_mb * 2**20 // 2, dtype=torch.float16, device=DEV)
-
-    def flush():
-        buf.fill_(0.5)
-    return flush
 
 
 def timed_reps(fn_list, n_iter=15, warmup=3):
@@ -90,7 +69,6 @@ def _reps_for(est_us, target_us=30000.0):
 # ------------------------------------------------------------------ 1. batched copy
 def bench_copy(page_sizes, n_pages_list, head_dim=128, n_kv=1, bw_gbs=1518.0, pool_gb=2.0):
     rows = []
-    flush = make_flush()
     for P in page_sizes:
         slot_elems = 2 * head_dim * n_kv  # K and V for all kv heads of one layer
         page_bytes = P * slot_elems * 2
@@ -118,24 +96,12 @@ def bench_copy(page_sizes, n_pages_list, head_dim=128, n_kv=1, bw_gbs=1518.0, po
                 **r, gbps=gbps,
             ))
 
-        # per-page launches for comparison (shows why we must batch)
-        for n in [8, 64]:
-            def per_page(n=n):
-                idx = torch.randperm(max_pages, device=DEV)[:n]
-                for i in range(n):
-                    buf[i].copy_(pool[idx[i]])
-            r = timed(per_page, n_iter=20, pre=flush)
-            rows.append(dict(bench="per_page_launch", page_size=P, n_pages=n,
-                             page_bytes=page_bytes, moved_bytes=n * page_bytes,
-                             **r, gbps=2 * n * page_bytes / (r["median_us"] * 1e3)))
         del pool, buf
         torch.cuda.empty_cache()
-    del flush
-    torch.cuda.empty_cache()
     return rows
 
 
-# ------------------------------------------------------------------ 1b. slot-granular move
+# ------------------------------------------------------------------ 2. slot-granular move
 def bench_slot_move(slot_counts=(64, 256, 1024, 4096, 16384, 65536, 262144), head_dim=128,
                     pool_gb=2.0):
     """The copy the replay actually issues: live slots scattered over victim pages are
@@ -157,92 +123,7 @@ def bench_slot_move(slot_counts=(64, 256, 1024, 4096, 16384, 65536, 262144), hea
     return rows
 
 
-# ------------------------------------------------------------------ 2. page table update
-def bench_page_table(n_pages_list, n_layers=28, n_kv=2):
-    rows = []
-    for n in n_pages_list:
-        # realistic: for each moved page, rewrite one page-table entry per (layer, kv_head)
-        # and one position entry per slot. Model it as a scatter over an int32 table.
-        table = torch.zeros(n_layers * n_kv, 4096, dtype=torch.int32, device=DEV)
-        rows_idx = torch.randint(0, n_layers * n_kv, (n,), device=DEV)
-        cols = torch.randint(0, 4096 - 64, (n,), device=DEV)
-        src = torch.randint(0, 4096, (n,), device=DEV, dtype=torch.int32)
-        def update():
-            table.index_put_((rows_idx, cols), src)
-        r = timed(update, n_iter=100)
-        rows.append(dict(bench="page_table_scatter", n_pages=n, **r))
-    return rows
-
-
-# ------------------------------------------------------------------ 3. interference
-def bench_interference(page_sizes, n_pages_list=(256,), seq_len=2048, batch=32,
-                       n_heads=12, head_dim=128):
-    """How much slower does a decode attention step get when a page copy runs with it?"""
-    import torch.nn.functional as F
-    rows = []
-    q = torch.randn(batch, n_heads, 1, head_dim, dtype=torch.float16, device=DEV)
-    L = seq_len
-    k = torch.randn(batch, n_heads, L, head_dim, dtype=torch.float16, device=DEV)
-    v = torch.randn(batch, n_heads, L, head_dim, dtype=torch.float16, device=DEV)
-
-    def attn():
-        return F.scaled_dot_product_attention(q, k, v, is_causal=False)
-
-    base = timed(attn, n_iter=50)
-
-    slot_elems = 2 * head_dim
-    for P in page_sizes:
-        pool = torch.empty(1024, P * slot_elems, dtype=torch.float16, device=DEV)
-        buf = torch.empty(1024, P * slot_elems, dtype=torch.float16, device=DEV)
-        for n_pages in n_pages_list:
-            idx = torch.randperm(1024, device=DEV)[:n_pages]
-
-            def copy_only():
-                torch.index_select(pool, 0, idx, out=buf[:n_pages])
-
-            copy_r = timed(copy_only, n_iter=30)
-
-            def serial():
-                attn()
-                copy_only()
-
-            serial_r = timed(serial, n_iter=30)
-
-            # concurrent: copy on a second stream, attention on the main stream
-            other = torch.cuda.Stream()
-            evs = []
-            for _ in range(30):
-                torch.cuda.synchronize()
-                cur = torch.cuda.current_stream()
-                other.wait_stream(cur)
-                s = torch.cuda.Event(True); e = torch.cuda.Event(True)
-                s.record()
-                with torch.cuda.stream(other):
-                    copy_only()
-                attn()
-                e.record()
-                cur.wait_stream(other)
-                torch.cuda.synchronize()
-                evs.append(s.elapsed_time(e) * 1e3)
-            evs.sort()
-
-            attn_r = timed(attn, n_iter=30)
-            rows.append(dict(
-                bench="interference", page_size=P, n_pages=n_pages,
-                attn_only_us=attn_r["median_us"],
-                copy_only_us=copy_r["median_us"],
-                serial_us=serial_r["median_us"],
-                parallel_us=statistics.median(evs),
-                serial_over_attn=serial_r["median_us"] / attn_r["median_us"],
-                parallel_over_attn=statistics.median(evs) / attn_r["median_us"],
-                interference=statistics.median(evs) / max(1e-9, attn_r["median_us"] + copy_r["median_us"]),
-            ))
-        del pool, buf
-        torch.cuda.empty_cache()
-    return rows
-
-
-# ------------------------------------------------------------------ 4. layout effect on paged attention
+# ------------------------------------------------------------------ 3. layout effect on paged attention
 def bench_layout(page_sizes, seq_len=2048, batch=8, n_heads=12, head_dim=128):
     """Cost of paged attention (gather + SDPA) when live tokens sit in scattered pages.
 
@@ -278,7 +159,7 @@ def bench_layout(page_sizes, seq_len=2048, batch=8, n_heads=12, head_dim=128):
     return rows
 
 
-# ------------------------------------------------------------------ 5. step-time denominator
+# ------------------------------------------------------------------ 4. step-time denominator
 def bench_step_time(model_name, batch_sizes=(1, 8, 32), seq_len=2048):
     from transformers import AutoModelForCausalLM
     import attention_impl
@@ -347,12 +228,10 @@ def main():
 
     import pandas as pd
     all_rows = []
-    print("[1/5] batched copy ..."); all_rows += bench_copy(page_sizes, n_pages)
-    print("[1b]  slot-granular move ..."); all_rows += bench_slot_move()
-    print("[2/5] page table update ..."); all_rows += bench_page_table(n_pages)
-    print("[3/5] interference ..."); all_rows += bench_interference(page_sizes, n_pages_list=(256,))
-    print("[4/5] layout effect ..."); all_rows += bench_layout(page_sizes)
-    print("[5/5] step time ..."); all_rows += bench_step_time(args.model)
+    print("[1/4] batched copy ..."); all_rows += bench_copy(page_sizes, n_pages)
+    print("[2/4] slot-granular move ..."); all_rows += bench_slot_move()
+    print("[3/4] layout effect ..."); all_rows += bench_layout(page_sizes)
+    print("[4/4] step time ..."); all_rows += bench_step_time(args.model)
     df = pd.DataFrame(all_rows)
     df.to_csv(out / "e2_raw.csv", index=False)
 

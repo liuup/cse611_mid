@@ -1,4 +1,4 @@
-"""E4/E5 - Closed-loop replay of eviction traces over the GPU page pool.
+"""Closed-loop replay of eviction traces over the GPU page pool.
 
 Model
 -----
@@ -32,7 +32,7 @@ import pandas as pd
 import torch
 
 from page_pool import PagePool, StreamSet
-from policies import CostModel, OursConfig, OursV2Config, Policy, StepState
+from policies import OursV2Config, Policy, StepState
 from policies import build as build_policy
 from trace_utils import RESULTS, iter_sessions
 
@@ -41,11 +41,6 @@ HEAD_DIM = 128
 
 
 # ---------------------------------------------------------------------- inputs
-def load_cost(page_size: int) -> CostModel:
-    fit = json.loads((RESULTS / "e2" / "e2_fit.json").read_text())[str(page_size)]
-    return CostModel(fit["a_us"], fit["b_us_per_page"])
-
-
 def load_step_model():
     """(batch -> decode step us) from the E2 HF step-time measurement."""
     df = pd.read_csv(RESULTS / "e2" / "e2_raw.csv")
@@ -192,14 +187,13 @@ class Metrics:
 # ---------------------------------------------------------------------- driver
 class Replay:
     def __init__(self, sessions, policy: Policy, pool_pages: int, page_size: int,
-                 cost: CostModel, step_us, check_streams: int = 8,
+                 step_us, check_streams: int = 8,
                  max_idle_steps: int = 400, seed: int = 0):
         self.sessions = sessions
         self.policy = policy
         self.P = page_size
         self.pool = PagePool(pool_pages, page_size, HEAD_DIM)
         self.pool_pages = pool_pages
-        self.cost = cost
         self.step_us = step_us
         self.check_streams = check_streams
         self.max_idle_steps = max_idle_steps
@@ -277,8 +271,8 @@ class Replay:
         return tuple(growth), tuple(admit), free_next
 
     def _candidates(self, active, step):
-        parts = {k: [] for k in ("sess", "stream", "lp", "occ", "phys", "kmax", "touched",
-                                 "after_prefill", "elapsed", "true_left", "selffree_in")}
+        parts = {k: [] for k in ("sess", "stream", "lp", "occ", "phys", "kmax",
+                                 "after_prefill", "true_left", "selffree_in")}
         for si, s in enumerate(active):
             if self.policy.needs_demand and s.done:
                 continue                         # its pages are released this step anyway
@@ -288,9 +282,8 @@ class Replay:
             n = len(st)
             parts["sess"].append(np.full(n, si)); parts["stream"].append(st)
             parts["lp"].append(lp); parts["occ"].append(oc); parts["phys"].append(ph)
-            parts["kmax"].append(km); parts["touched"].append(self.pool.touched[ph])
+            parts["kmax"].append(km)
             parts["after_prefill"].append(np.full(n, s.after_prefill))
-            parts["elapsed"].append(np.full(n, s.cursor))
             parts["true_left"].append(np.full(n, s.left))
             if self.policy.needs_death:
                 grid = ph[:, None] * self.P + np.arange(self.P)[None, :]
@@ -317,15 +310,12 @@ class Replay:
         cand = self._candidates(active, step)
         if cand is None:
             return 0.0
-        live = int(sum(int(s.streams.live.sum()) for s in active))
         st = StepState(step=step, free_pages=self.pool.free_pages, total_pages=self.pool_pages,
-                       page_size=self.P, cand=cand, live_slots=live,
-                       bytes_per_slot=self.pool.bytes_per_slot,
-                       step_time_us=self.step_us(len(active)),
+                       page_size=self.P, cand=cand,
                        deficit=self._deficit(active, pending, step) if pol.name == "Oracle" else 0,
                        growth_items=growth, admit_items=admit, free_next=free_next)
         pol.limit = None
-        picks = np.asarray(pol.choose(st, self.cost), dtype=np.int64)
+        picks = np.asarray(pol.choose(st), dtype=np.int64)
         if not len(picks):
             return 0.0
 
@@ -458,7 +448,7 @@ def load_all(scenario: str):
 def run_cell(raw, policy: Policy, pool_pages: int, page_size: int, order_seed: int = 0,
              arrival_gap: int = 0, max_steps: int = 200_000, check_streams: int = 8) -> dict:
     sess = make_sessions(raw, order_seed, arrival_gap, with_death=policy.needs_death)
-    r = Replay(sess, policy, pool_pages, page_size, load_cost(page_size), load_step_model(),
+    r = Replay(sess, policy, pool_pages, page_size, load_step_model(),
                check_streams=check_streams, seed=order_seed)
     t0 = time.time()
     out = r.run(max_steps)
@@ -466,31 +456,6 @@ def run_cell(raw, policy: Policy, pool_pages: int, page_size: int, order_seed: i
     del r
     torch.cuda.empty_cache()
     return out
-
-
-def prior_units(raw) -> float:
-    """Mean session length in plan units, measured on the dev split only."""
-    return float(np.mean([len(build_plan(m)) for m, _ in raw]))
-
-
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--scenario", default="s-agent")
-    ap.add_argument("--page-size", type=int, default=16)
-    ap.add_argument("--pool-x", type=float, default=1.3, help="pool size / minimum footprint")
-    ap.add_argument("--policy", default="Ours")
-    ap.add_argument("--arrival-gap", type=int, default=0)
-    ap.add_argument("--seed", type=int, default=0)
-    a = ap.parse_args()
-    raw = load_all(a.scenario)
-    dev, test = split_sessions(raw)
-    pages = int(a.pool_x * footprint_pages(test, a.page_size))
-    pol = build_policy(a.policy, cfg=OursConfig(prior_units=prior_units(dev)))
-    print(run_cell(test, pol, pages, a.page_size, a.seed, a.arrival_gap))
-
-
-if __name__ == "__main__":
-    main()
 
 
 # ---------------------------------------------------------------------- shared by runners
@@ -502,8 +467,8 @@ def tuned() -> dict:
 
 
 def make_policy(spec: str, tune: dict | None = None, **ours_over) -> Policy:
-    """Policy from a spec string. 'Periodic (best)', 'Threshold (best)' and 'Ours' use the
-    dev-split tuning result; 'Ours' also takes OursConfig overrides."""
+    """Policy from a spec string. 'Periodic (best)' and 'Threshold (best)' use the
+    dev-split tuning result; 'Ours-v2' takes OursV2Config overrides."""
     tune = tune or {}
     if spec == "Periodic (best)":
         return build_policy("Periodic", T=tune["periodic_T"])
@@ -513,14 +478,6 @@ def make_policy(spec: str, tune: dict | None = None, **ours_over) -> Policy:
         return build_policy("Periodic", T=int(spec.split("=")[1].rstrip(")")))
     if spec.startswith("Threshold (θ="):
         return build_policy("Threshold", theta=float(spec.split("=")[1].rstrip(")")))
-    if spec == "Ours":
-        kw = dict(tune.get("ours", {}))
-        kw.update(ours_over)
-        enabled = kw.pop("enabled", None)
-        cfg = OursConfig(**kw)
-        if enabled:
-            cfg.enabled.update(enabled)
-        return build_policy("Ours", cfg=cfg)
     if spec == "Ours-v2":
         kw = dict(tune.get("ours_v2", {}))
         kw.update(ours_over)
@@ -550,3 +507,23 @@ def done_keys(path, cols) -> set:
         return set()
     df = pd.read_csv(path)
     return {tuple(str(v) for v in r) for r in df[cols].itertuples(index=False)}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--scenario", default="s-agent")
+    ap.add_argument("--page-size", type=int, default=16)
+    ap.add_argument("--pool-x", type=float, default=1.3, help="pool size / minimum footprint")
+    ap.add_argument("--policy", default="Ours-v2")
+    ap.add_argument("--arrival-gap", type=int, default=0)
+    ap.add_argument("--seed", type=int, default=0)
+    a = ap.parse_args()
+    raw = load_all(a.scenario)
+    _, test = split_sessions(raw)
+    pages = int(a.pool_x * footprint_pages(test, a.page_size))
+    pol = make_policy(a.policy, tuned())
+    print(run_cell(test, pol, pages, a.page_size, a.seed, a.arrival_gap))
+
+
+if __name__ == "__main__":
+    main()

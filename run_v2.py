@@ -1,9 +1,9 @@
 """Ours-v2 on the test split, with hyperparameters frozen on dev (K=16, reserve 2%).
 
-  main : E4 pool sweep for both scenarios + E5 load sweep, four modules.
-         S-single also gets Periodic/Threshold, which the original E4 left out.
+  main : pool sweep for both scenarios + load sweep, four modules.
+         S-single also gets Periodic/Threshold (run_e4.py runs them for S-agent only).
   abl  : each module off in turn.
-Baselines and the old Ours come from results/e4 and results/e5 (same traces and seeds).
+Baselines come from results/e4 and results/e5 (same traces and seeds).
 """
 import argparse
 

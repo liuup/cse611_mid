@@ -1,6 +1,6 @@
 """GPU page pool with per-(request, layer, kv_head) page tables.
 
-Shared by the E4-E6 replay (`replay.py`) and the E3 correctness tests (`verify.py`).
+Used by the replay (`replay.py`).
 
 Layout
 ------
@@ -34,8 +34,7 @@ NEG = -(1 << 40)
 def token_values(tags: torch.Tensor, head_dim: int, dtype=torch.float16) -> torch.Tensor:
     """Deterministic synthetic K/V content of a token, [n, 2, head_dim].
 
-    The replay only needs every token to carry a recognisable, reproducible payload;
-    real model K/V are used in the end-to-end test in verify.py.
+    The replay only needs every token to carry a recognisable, reproducible payload.
     """
     t = (tags % 1_000_003).to(torch.float32)[:, None, None]
     j = torch.arange(2 * head_dim, device=tags.device, dtype=torch.float32).view(1, 2, head_dim)

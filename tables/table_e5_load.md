@@ -1,7 +1,0 @@
-| policy | gap 0 | gap 10 | gap 20 | gap 40 | gap 80 | gap 160 |
-|---|---|---|---|---|---|---|
-| Never | 0.0 done ✗3 · 0.000 sess/s · P99 6.8 ms | 1.3 done ✗3 · 0.258 sess/s · P99 6.8 ms | 8.0 done ✗3 · 0.839 sess/s · P99 6.8 ms | 15.3 done ✗3 · 1.200 sess/s · P99 6.7 ms | 17.7 done ✗3 · 0.886 sess/s · P99 6.7 ms | 38.0 done · 0.809 sess/s · P99 6.7 ms |
-| Eager-per-turn | 0.0 done ✗3 · 0.000 sess/s · P99 6.9 ms | 8.0 done ✗3 · 0.754 sess/s · P99 6.9 ms | 23.3 done ✗2 · 1.445 sess/s · P99 6.9 ms | 38.0 done · 1.619 sess/s · P99 6.9 ms | 38.0 done · 1.224 sess/s · P99 6.8 ms | 38.0 done · 0.808 sess/s · P99 6.7 ms |
-| Every-step | 38.0 done · 0.977 sess/s · P99 6.9 ms | 38.0 done · 1.070 sess/s · P99 6.9 ms | 38.0 done · 1.749 sess/s · P99 6.9 ms | 38.0 done · 1.615 sess/s · P99 6.9 ms | 38.0 done · 1.221 sess/s · P99 6.8 ms | 38.0 done · 0.807 sess/s · P99 6.7 ms |
-| Ours | 38.0 done · 0.977 sess/s · P99 6.9 ms | 38.0 done · 1.069 sess/s · P99 6.9 ms | 38.0 done · 1.683 sess/s · P99 6.9 ms | 38.0 done · 1.619 sess/s · P99 6.9 ms | 38.0 done · 1.224 sess/s · P99 6.7 ms | 38.0 done · 0.809 sess/s · P99 6.7 ms |
-| Oracle | 38.0 done · 0.977 sess/s · P99 6.9 ms | 38.0 done · 1.070 sess/s · P99 6.9 ms | 38.0 done · 1.754 sess/s · P99 6.9 ms | 38.0 done · 1.620 sess/s · P99 6.8 ms | 38.0 done · 1.224 sess/s · P99 6.7 ms | 38.0 done · 0.809 sess/s · P99 6.7 ms |

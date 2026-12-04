@@ -1,4 +1,5 @@
-"""E5 load sweep: session arrival gap (plan units between arrivals) at a fixed pool.
+"""Baselines in the load sweep: session arrival gap (steps between arrivals) at a fixed pool.
+Ours is run by run_v2.py.
 
 Smaller gap = more sessions contending at once. Test split, S-agent, 3 seeds.
 """
@@ -15,7 +16,7 @@ def main():
                     help="pool as a multiple of the all-sessions footprint")
     ap.add_argument("--gaps", default="0,10,20,40,80,160")
     ap.add_argument("--seeds", default="0,1,2")
-    ap.add_argument("--policies", default="Never,Eager-per-turn,Every-step,Ours,Oracle")
+    ap.add_argument("--policies", default="Never,Eager-per-turn,Every-step,Oracle")
     ap.add_argument("--out", default="results/e5/e5_load.csv")
     a = ap.parse_args()
     raw = load_all("s-agent")

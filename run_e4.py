@@ -1,4 +1,5 @@
-"""E4 main table: policies x pool size x arrival-order seed, test split, S-agent.
+"""Baselines over pool size: policies x pool size x arrival-order seed, test split.
+Ours is run by run_v2.py.
 
 Pool sizes are multiples of the test split's minimum footprint (every session at its
 eviction budget, perfectly compacted). One row per run; the sweep resumes.
@@ -9,7 +10,7 @@ from replay import (append_row, done_keys, footprint_pages, load_all, make_polic
                     split_sessions, tuned)
 
 POLICIES = ["Never", "Eager-per-turn", "Every-step", "Periodic (best)", "Threshold (best)",
-            "Ours", "Oracle"]
+            "Oracle"]
 
 
 def main():

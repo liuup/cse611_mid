@@ -13,27 +13,30 @@ uv pip install --python .venv/bin/python "transformers==4.57.1" datasets acceler
 
 ## Pipeline
 
-| file | experiment | what it does |
-|---|---|---|
-| `collect_traces.py` | E0 | runs Qwen2.5-1.5B over SWE-smith agent trajectories; records every eviction decision (SnapKV at turn end, H2O during decode) |
-| `pool_model.py` | E1 | CPU page-pool model; replays a trace and reports reclaimable pages / fraction |
-| `microbench.py` | E2 | batched copy cost, page-table update, copy/attention interference, layout effect, decode step time + roofline |
-| `verify.py` | E3 | page-pool correctness: attention equivalence after compaction, page-table invariants, bit-exact moves |
-| `policies.py` | E4 | Never / Every-step / Periodic / Threshold / Eager-per-turn / Oracle / Ours |
-| `replay.py` | E4 | closed-loop admission + per-step replay on the GPU page pool |
-| `analyze.py` | — | figures and tables |
+Only the code behind `latex/final.tex` is kept.
 
-Helper modules: `trace_utils.py` (trace schema, page accounting),
-`attention_impl.py` (fp32-score attention that returns weights without NaN).
+| file | report section | what it does |
+|---|---|---|
+| `collect_traces.py` | Setting | runs Qwen2.5-1.5B over SWE-smith agent trajectories; records every eviction (SnapKV at turn end, H2O during decode) |
+| `pool_model.py` | Waste (Table 1, Fig. 2) | CPU page-pool model; reclaimable pages per page size / allocator |
+| `microbench.py` | Cost (Fig. 3) | copy cost and its fit, slot move, layout effect, decode step time + roofline |
+| `tune.py` | Protocol | tunes Periodic T and Threshold θ on the dev split |
+| `run_e4.py` | Comparison | baselines over pool size (multi-turn, single-turn) |
+| `run_e5.py` | Comparison | baselines in the load sweep |
+| `run_v2.py` | Comparison, Ablation | our policy (`Ours-v2`) on all settings, and each module removed |
+| `test_online.py` | Methodology | checks that our policy reads no future |
+| `analyze_v2.py` | Table 2 | summary tables (`tables/table_v2_4mod.md`) |
+| `make_report_figs.py` | Figs. 2-5 | `figures/rep_*.pdf` |
+
+Shared modules: `policies.py` (baselines, Oracle, ours), `replay.py` (closed-loop
+replay on the GPU page pool), `page_pool.py` (page pool and correctness checks),
+`trace_utils.py` (trace schema), `attention_impl.py` (fp32-score attention).
 
 ## Run order
 
 ```bash
-.venv/bin/python collect_traces.py --scenario both --sessions 48 --max-seq 8192 --max-decode 192
-.venv/bin/python pool_model.py     --scenario s-agent --page-sizes 16,32,64
-.venv/bin/python microbench.py
-.venv/bin/python verify.py
-.venv/bin/python analyze.py
+./run_all.sh          # E0 E1 E2 TUNE E4 E4S E5 OURS TEST FIG
+./run_all.sh FIG      # only rebuild tables and figures from results/
 ```
 
 ## Trace format
@@ -45,7 +48,3 @@ Helper modules: `trace_utils.py` (trace schema, page accounting),
   `(write_idx, turn, phase, layer, kv_head, position)` with `phase ∈ {0=prefill, 1=decode}`.
   `write_idx` is the global write counter at the moment of eviction, so a replay can
   reproduce the exact interleaving of writes and evictions.
-
-## Findings so far
-
-See `RESULTS.md`.

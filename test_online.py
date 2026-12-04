@@ -1,18 +1,17 @@
 """Ours-v2 must be online: rewriting the future of every trace may not change any decision
 made before that future is reached. Oracle is run as a positive control and must differ."""
-import copy
 import sys
 
 import numpy as np
 
-from replay import (Replay, footprint_pages, load_all, load_cost, load_step_model, make_policy,
+from replay import (Replay, footprint_pages, load_all, load_step_model, make_policy,
                     make_sessions, split_sessions, tuned)
 
 
 def decisions(raw, spec, pages, cut, mutate, gap, over):
     pol = make_policy(spec, tuned(), **over)
     ss = make_sessions(raw, 1, gap, with_death=pol.needs_death)
-    r = Replay(ss, pol, pages, 16, load_cost(16), load_step_model(), check_streams=0)
+    r = Replay(ss, pol, pages, 16, load_step_model(), check_streams=0)
     log = []
     inner = r._compact
 

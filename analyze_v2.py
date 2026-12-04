@@ -1,4 +1,4 @@
-"""Tables for Ours-v2 against the stored baselines (results/e4, results/e5)."""
+"""Tables for the report: Ours-v2 (results/v2) against the baselines (results/e4, results/e5)."""
 import pandas as pd
 
 from trace_utils import TABLES
@@ -15,6 +15,7 @@ def load():
             d["gap"] = 0
         parts.append(d)
     m = pd.concat(parts, ignore_index=True)
+    m = m[m.label != "Ours"]          # earlier policy version, not in the report
     m["group"] = m.scenario.where(m.pool_x != 0.6, "load")
     m["cell"] = m.pool_x.where(m.group != "load", m.gap)
     m["dead"] = m.deadlocked.astype(str).str.lower().eq("true")

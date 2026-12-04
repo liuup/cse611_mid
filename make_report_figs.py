@@ -1,6 +1,4 @@
 """Figures for latex/final.tex. Reads results/ only; writes figures/rep_*.pdf."""
-import json
-
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt

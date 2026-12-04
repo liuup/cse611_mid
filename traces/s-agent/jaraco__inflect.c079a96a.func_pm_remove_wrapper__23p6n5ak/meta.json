@@ -1,0 +1,22 @@
+{
+  "session_id": "jaraco__inflect.c079a96a.func_pm_remove_wrapper__23p6n5ak",
+  "scenario": "s-agent",
+  "turn_prefill": [
+    910,
+    673,
+    0,
+    161,
+    0
+  ],
+  "turn_decode": [
+    0,
+    0,
+    94,
+    0,
+    47
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

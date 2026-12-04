@@ -1,0 +1,137 @@
+% Framework figure. One six-page stream is followed from left to right.
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,>={Stealth[length=2mm,width=1.7mm]},
+  line width=0.5pt,
+  panel/.style={draw=black!25,fill=black!2,rounded corners=4pt,line width=0.6pt},
+  ptitle/.style={font=\small\bfseries,anchor=mid},
+  card/.style={draw=#1!75!black,fill=#1!9,rounded corners=3pt,line width=0.6pt},
+  sub/.style={font=\scriptsize\bfseries,anchor=west,inner sep=1pt,text=black!75},
+  head/.style={font=\footnotesize\bfseries,text=black!75},
+  name/.style={anchor=west,font=\scriptsize\bfseries,inner sep=2pt},
+  note/.style={font=\scriptsize,text=black!80},
+  flow/.style={->,draw=black!60,line width=0.8pt},
+  big/.style={-{Stealth[length=3mm,width=3.2mm]},draw=black!55,line width=2.2pt}]
+\newcommand{\page}[3]{% x, y, slots: 1 live, 2 victim token, 0 hole
+  \foreach \c [count=\k from 0] in {#3} {
+    \ifnum\c=0 \fill[white] (#1+0.22*\k,#2) rectangle ++(0.22,0.32);\fi
+    \ifnum\c=1 \fill[ovblue!70] (#1+0.22*\k,#2) rectangle ++(0.22,0.32);\fi
+    \ifnum\c=2 \fill[ovred!85] (#1+0.22*\k,#2) rectangle ++(0.22,0.32);\fi
+    \draw[black!25,line width=0.25pt] (#1+0.22*\k,#2) rectangle ++(0.22,0.32);}
+  \draw[black!75,line width=0.6pt,rounded corners=0.5pt] (#1,#2) rectangle ++(1.32,0.32);}
+\newcommand{\freepage}[2]{\draw[densely dashed,line width=0.6pt,fill=ovgreen!15,draw=ovgreen!75!black,rounded corners=0.5pt] (#1,#2) rectangle ++(1.32,0.32);
+  \node[text=ovgreen!75!black] at (#1+0.66,#2+0.16) {\tiny\faRecycle};}
+\newcommand{\badge}[3]{\node[circle,fill=#3!85!black,text=white,inner sep=1pt,font=\scriptsize\bfseries] at (#1) {#2};}
+\newcommand{\req}[3]{% x, y, prompt length: a user with a prompt
+  \node[text=ovpurple!85!black] at (#1,#2) {\small\faUser};
+  \draw[draw=ovpurple!75!black,fill=ovpurple!22,rounded corners=1pt] (#1-0.22,#2-0.55) rectangle ++(#3,0.24);}
+% ---------------------------------------------------------------- panels
+\draw[panel] (0,0) rectangle (4.3,6.1);
+\draw[panel] (5.0,0) rectangle (14.4,6.1);
+\draw[panel] (15.0,0) rectangle (19.2,6.1);
+\node[ptitle] at (2.15,5.74) {\textcolor{black!65}{\faServer}~~Serving state};
+\node[ptitle] at (9.7,5.74) {\textcolor{black!65}{\faSitemap}~~Demand-driven policy};
+\node[ptitle] at (17.1,5.74) {\textcolor{black!65}{\faMicrochip}~~GPU compaction};
+% ---------------------------------------------------------------- (a)
+\node[sub] at (0.2,5.3) {Request queue};
+\req{0.65}{4.88}{0.9}\req{1.85}{4.88}{0.6}\req{2.8}{4.88}{1.1}
+\draw[black!18] (0.25,4.08)--(4.05,4.08);
+\node[sub] at (0.2,3.82) {Active sessions};
+\node[text=ovteal!80!black] at (0.62,3.3) {\large\faRobot};
+\draw[draw=ovteal!75!black,fill=ovteal!35,rounded corners=1pt] (1.0,3.18) rectangle ++(0.7,0.24);
+\node[text=ovteal!80!black] at (1.9,3.3) {\tiny\faPlay};
+\node[text=ovteal!80!black] at (2.6,3.3) {\large\faRobot};
+\draw[draw=ovteal!75!black,densely dashed,fill=white,rounded corners=1pt] (2.98,3.18) rectangle ++(0.75,0.24);
+\node[text=ovorange!90!black] at (3.94,3.3) {\tiny\faPause};
+\node[note] at (1.2,2.87) {running}; \node[note] at (3.2,2.87) {stalled};
+\draw[black!18] (0.25,2.62)--(4.05,2.62);
+\node[sub] at (0.2,2.36) {Page pool after eviction};
+\page{0.65}{1.75}{1,1,0,1,1,1}\page{2.45}{1.75}{0,1,0,0,0,0}
+\page{0.65}{1.15}{1,0,1,1,0,1}\page{2.45}{1.15}{0,0,1,0,1,0}
+\page{0.65}{0.55}{1,1,0,1,1,0}\page{2.45}{0.55}{1,1,1,0,1,1}
+\node[text=black!65] at (0.35,1.31) {\small\faMemory};
+% ---------------------------------------------------------------- (b) when
+\node[head] at (6.65,5.22) {\faBell~~When to compact};
+\draw[card=ovpurple] (5.25,3.15) rectangle (8.05,4.95);
+\badge{5.52,4.68}{1}{ovpurple}
+\node[name] at (5.7,4.68) {Admission demand};
+\node[text=ovpurple!85!black] at (5.8,4.03) {\Large\faUsers};
+\node at (7.1,4.03) {$\sum_{j\le K} A_j$};
+\node[note] at (6.65,3.42) {pages to admit requests};
+\draw[card=ovteal] (5.25,1.1) rectangle (8.05,2.9);
+\badge{5.52,2.63}{2}{ovteal}
+\node[name] at (5.7,2.63) {Growth demand};
+\node[text=ovteal!80!black] at (5.8,1.98) {\Large\faRobot};
+\node at (7.1,1.98) {$\sum_r g_r$};
+\node[note] at (6.65,1.37) {pages to keep writing};
+% ---------------------------------------------------------------- (b) how much
+\node[head] at (9.95,5.22) {\faRulerHorizontal~~How much to free};
+\draw[card=ovorange] (8.6,1.1) rectangle (11.3,4.95);
+\badge{8.87,4.68}{3}{ovorange}
+\node[name] at (9.05,4.68) {Sizing};
+\node[text=ovorange!90!black] at (10.95,4.66) {\faBalanceScale};
+\node[note,anchor=west,inner sep=0pt] at (8.8,4.2) {page demand};
+\fill[ovteal!40] (8.8,3.65) rectangle (9.4,4.02);\fill[ovpurple!28] (9.4,3.65) rectangle (10.5,4.02);
+\draw[black!70] (8.8,3.65) rectangle (10.5,4.02);\draw[black!70] (9.4,3.65)--++(0,0.37);
+\node[text=ovteal!80!black] at (9.1,3.835) {\tiny\faRobot};\node[text=ovpurple!85!black] at (9.95,3.835) {\tiny\faUsers};
+\fill[ovgreen!15] (8.8,2.8) rectangle (9.75,3.17);\draw[ovgreen!75!black] (8.8,2.8) rectangle (9.75,3.17);
+\draw[ovred!90!black,densely dashed,fill=ovred!18] (9.75,2.8) rectangle (10.5,3.17);
+\draw[ovorange!85!black,densely dashed,fill=ovorange!35] (10.5,2.8) rectangle (11.05,3.17);
+\node at (9.275,2.985) {$F'$};\node at (10.125,2.985) {$\Delta$};\node at (10.775,2.985) {\tiny$\rho N$};
+\draw[black!45,densely dotted,line width=0.7pt] (10.5,3.65)--(10.5,3.17);
+\node[note,inner sep=1pt] at (9.275,2.58) {free};
+\draw[decorate,decoration={brace,mirror,amplitude=3pt},black!70] (9.75,2.74)--(11.05,2.74);
+\node[note,inner sep=1pt] at (10.4,2.47) {to free: $q$};
+\draw[black!18] (8.75,2.16)--(11.15,2.16);
+\node[note] at (9.95,1.87) {$\Delta$: shortfall};
+\node[note] at (9.95,1.42) {$\rho N$: small reserve};
+% ---------------------------------------------------------------- (b) which
+\node[head] at (12.95,5.22) {\faSearch~~Which pages};
+\draw[card=ovred] (11.85,1.1) rectangle (14.15,4.95);
+\badge{12.12,4.68}{4}{ovred}
+\node[name] at (12.24,4.68) {Victim selection};
+\page{12.05}{3.9}{0,2,0,0,0,0}\page{12.05}{3.42}{0,0,2,0,2,0}
+\page{12.05}{2.62}{1,0,1,1,0,1}\page{12.05}{2.14}{1,1,0,1,1,0}
+\node[text=ovred!90!black] at (13.75,4.06) {\small\faCrosshairs};\node[text=ovred!90!black] at (13.75,3.58) {\small\faCrosshairs};
+\node[text=black!40] at (13.75,2.78) {\small\faLock};\node[text=black!40] at (13.75,2.3) {\small\faLock};
+\draw[ovred!90!black,densely dashed] (11.95,3.18)--(14.05,3.18);
+\node[note] at (13.0,1.78) {fewest live tokens};
+\node[note] at (13.0,1.42) {go first};
+% ---------------------------------------------------------------- (c)
+\node[sub] at (15.15,5.3) {Copy live tokens into holes};
+\page{15.25}{4.55}{0,2,0,0,0,0}\page{15.25}{3.98}{0,0,2,0,2,0}
+\page{17.65}{4.72}{1,1,0,1,1,1}\page{17.65}{4.27}{1,1,1,0,1,1}\page{17.65}{3.82}{1,0,1,1,0,1}
+\draw[->,ovred!90!black,line width=0.8pt] (16.6,4.71) to[out=8,in=178] (17.6,4.88);
+\draw[->,ovred!90!black,line width=0.8pt] (16.6,4.2) to[out=5,in=182] (17.6,4.43);
+\draw[->,ovred!90!black,line width=0.8pt] (16.6,4.08) to[out=-8,in=180] (17.6,3.98);
+\node[note] at (15.91,3.55) {victims}; \node[note] at (18.31,3.55) {holes};
+\draw[black!18] (15.15,3.28)--(19.05,3.28);
+\draw[big,line width=1.5pt] (17.1,3.2)--(17.1,2.62);
+\node[sub] at (15.15,2.36) {Page pool after compaction};
+\page{15.45}{1.75}{1,1,2,1,1,1}\freepage{17.4}{1.75}
+\page{15.45}{1.15}{1,2,1,1,0,1}\freepage{17.4}{1.15}
+\page{15.45}{0.55}{1,1,0,1,1,0}\page{17.4}{0.55}{1,1,1,2,1,1}
+\node[note,text=ovgreen!65!black] at (17.1,0.24) {3 tokens moved, 2 pages freed};
+% ---------------------------------------------------------------- flow
+\draw[flow] (3.8,4.45)--(4.65,4.45)|-(5.25,4.03);
+\draw[flow] (4.12,3.3)--(4.65,3.3)|-(5.25,1.98);
+\draw[flow] (3.85,0.55)--(13.0,0.55)--(13.0,1.1);
+\draw[flow] (9.95,0.55)--(9.95,1.1);
+\node[fill=black!2,inner sep=2pt,text=black!75] at (6.9,0.55) {\faMemory~~free pages $F'$, live tokens $o_p$};
+\draw[flow] (8.05,4.03)--(8.6,4.03);
+\draw[flow] (8.05,1.98)--(8.6,1.98);
+\draw[flow] (11.3,2.985)--node[above,inner sep=2pt]{$q$}(11.85,2.985);
+\draw[big] (14.43,3.0)--(14.98,3.0);
+\draw[big,line width=1.5pt] (17.1,-0.03)--(17.1,-0.42)--(2.15,-0.42)--(2.15,-0.03);
+\node[fill=white,inner sep=4pt,text=black!75] at (9.7,-0.42) {\faSync~~freed pages admit and resume requests at the next decoding step};
+% ---------------------------------------------------------------- legend
+\begin{scope}[shift={(0.35,-1.15)},every node/.style={anchor=west,inner sep=2pt}]
+ \fill[ovblue!70] (0,0) rectangle ++(0.22,0.26);\draw[black!40] (0,0) rectangle ++(0.22,0.26);\node at (0.28,0.13) {live};
+ \fill[ovred!85] (1.35,0) rectangle ++(0.22,0.26);\draw[black!40] (1.35,0) rectangle ++(0.22,0.26);\node at (1.63,0.13) {moved};
+ \draw[black!50] (3.0,0) rectangle ++(0.22,0.26);\node at (3.28,0.13) {hole};
+ \draw[densely dashed,fill=ovgreen!15,draw=ovgreen!75!black] (4.4,0) rectangle ++(0.4,0.26);\node at (4.86,0.13) {free page};
+ \node[text=ovpurple!85!black] at (6.75,0.13) {\faUser};\node at (7.1,0.13) {queued request};
+ \node[text=ovteal!80!black] at (9.85,0.13) {\faRobot~{\tiny\faPlay}};\node at (10.6,0.13) {running};
+ \node[text=ovteal!80!black] at (12.2,0.13) {\faRobot~\textcolor{ovorange!90!black}{\tiny\faPause}};\node at (12.95,0.13) {stalled};
+ \node[text=ovred!90!black] at (14.5,0.13) {\faCrosshairs};\node at (14.9,0.13) {victim};
+ \node[text=black!45] at (16.35,0.13) {\faLock};\node at (16.7,0.13) {kept};
+\end{scope}
+\end{tikzpicture}%

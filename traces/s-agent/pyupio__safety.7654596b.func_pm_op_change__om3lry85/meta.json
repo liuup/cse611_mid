@@ -1,0 +1,26 @@
+{
+  "session_id": "pyupio__safety.7654596b.func_pm_op_change__om3lry85",
+  "scenario": "s-agent",
+  "turn_prefill": [
+    910,
+    584,
+    0,
+    747,
+    0,
+    3946,
+    0
+  ],
+  "turn_decode": [
+    0,
+    0,
+    105,
+    0,
+    74,
+    0,
+    48
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

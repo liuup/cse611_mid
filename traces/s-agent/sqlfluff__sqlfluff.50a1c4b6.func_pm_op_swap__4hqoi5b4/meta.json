@@ -1,0 +1,26 @@
+{
+  "session_id": "sqlfluff__sqlfluff.50a1c4b6.func_pm_op_swap__4hqoi5b4",
+  "scenario": "s-agent",
+  "turn_prefill": [
+    910,
+    547,
+    0,
+    5042,
+    0,
+    568,
+    0
+  ],
+  "turn_decode": [
+    0,
+    0,
+    105,
+    0,
+    64,
+    0,
+    57
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

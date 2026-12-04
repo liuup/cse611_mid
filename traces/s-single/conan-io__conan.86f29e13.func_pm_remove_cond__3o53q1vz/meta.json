@@ -1,0 +1,16 @@
+{
+  "session_id": "conan-io__conan.86f29e13.func_pm_remove_cond__3o53q1vz",
+  "scenario": "s-single",
+  "turn_prefill": [
+    6500,
+    0
+  ],
+  "turn_decode": [
+    0,
+    113
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

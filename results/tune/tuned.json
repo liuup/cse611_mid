@@ -1,0 +1,26 @@
+{
+  "periodic_T": 8,
+  "threshold_theta": 0.9,
+  "ours": {
+    "low_watermark": 0.95,
+    "high_watermark": 0.6,
+    "byte_cap_frac": 0.02,
+    "prior_units": 274.1
+  },
+  "dev_sessions": [
+    "pdfminer__pdfminer.six.1a8bd2f7.func_pm_remove_assign__6ren7glx",
+    "Project-MONAI__MONAI.a09c1f08.func_pm_op_change__508sq64p",
+    "mahmoud__boltons.3bfcfdd0.func_pm_remove_assign__lukb6vb8",
+    "seperman__deepdiff.ed252022.func_pm_ctrl_invert_if__u0b1jp8e",
+    "conan-io__conan.86f29e13.func_pm_remove_cond__3o53q1vz",
+    "gruns__furl.da386f68.func_pm_ctrl_shuffle__xl74y5p7",
+    "prettytable__prettytable.ca90b055.func_pm_ctrl_shuffle__a0ej9ceh",
+    "Suor__funcy.207a7810.func_pm_remove_cond__wvdfzp5u",
+    "tobymao__sqlglot.036601ba.func_pm_remove_assign__gtf491mj",
+    "jawah__charset_normalizer.1fdd6463.func_pm_ctrl_shuffle__nlxtqzfh"
+  ],
+  "dev_pool_x": [
+    1.15,
+    1.4
+  ]
+}

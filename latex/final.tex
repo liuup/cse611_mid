@@ -1,0 +1,397 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{amsmath,amsthm}
+\usepackage{fontspec}  % IEEE Times-style text under XeTeX/tectonic
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
+  ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\usepackage{unicode-math}
+\setmathfont{texgyretermes-math.otf}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usepackage{fontawesome5}
+\usetikzlibrary{positioning,arrows.meta,fit,calc,backgrounds,shapes.geometric,decorations.pathreplacing}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../figures/}}
+\newtheorem{proposition}{Proposition}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+
+\definecolor{live}{HTML}{4C8DC4}
+\definecolor{moved}{HTML}{D62728}
+\definecolor{ovblue}{HTML}{2F6DB5}
+\definecolor{ovgreen}{HTML}{3B9A6D}
+\definecolor{ovorange}{HTML}{E08A2B}
+\definecolor{ovpurple}{HTML}{7A5BB0}
+\definecolor{ovteal}{HTML}{1E8A93}
+\definecolor{ovred}{HTML}{C8373A}
+
+\algnotext{EndIf}\algnotext{EndFor}
+\begin{document}
+
+% ------------------------------------------------------------------ cover
+\onecolumn
+\begin{titlepage}
+    \thispagestyle{empty}
+    \begin{center}
+        \vspace*{0.4cm}
+        \includegraphics[width=\textwidth]{../latex/uofl.jpg}
+
+        \vspace{1.6cm}
+        {\Huge\bfseries CSE 611: Computer Architecture\\[0.4em]
+        Fall 2026\\[0.9em]
+        Final Report\par}
+
+        \vspace{0.9cm}
+        {\Large\itshape Demand-Driven Physical KV-Cache\\[0.2em]
+        Compaction for GPU Decoding\par}
+
+        \vspace{1.1cm}
+        {\Large Yufei Xia, Shang Liu, Hanyu Pei\par}
+
+        \vspace{0.7cm}
+        {\large November 23, 2026\par}
+
+        \vfill
+        {\renewcommand{\arraystretch}{2.6}
+        \begin{tabularx}{0.95\textwidth}{@{}p{2.6cm}Xp{4.6cm}@{}}
+        \toprule
+        \textbf{Member} & \textbf{Contribution} & \textbf{Signature} \\
+        \midrule
+        Yufei Xia & & \\ \cmidrule(l){2-3}
+        Shang Liu & & \\ \cmidrule(l){2-3}
+        Hanyu Pei & & \\
+        \bottomrule
+        \end{tabularx}}
+        \vspace{0.6cm}
+    \end{center}
+\end{titlepage}
+\twocolumn
+\setcounter{page}{1}
+
+% ------------------------------------------------------------------ title
+\title{Demand-Driven Physical KV-Cache Compaction\\for GPU Decoding}
+\author{\IEEEauthorblockN{Yufei Xia, Shang Liu, Hanyu Pei}
+\IEEEauthorblockA{J.B. Speed School of Engineering, University of Louisville\\
+CSE 611: Computer Architecture, Fall 2026}}
+\maketitle
+
+\begin{abstract}
+KV-cache eviction removes tokens, but a paged allocator gets memory back only when a whole page becomes empty. Surviving tokens therefore keep many partly filled pages occupied. Compaction fixes this by moving survivors together, and it raises a policy question: when to compact, how much to move, and which pages to empty. We characterize the waste on agent traces, measure the cost of compaction on an RTX~5090, and design an online policy that answers the three questions from the page demand of work already in the system. It has four modules: admission demand, growth demand, sizing and victim selection. We prove that the victim selection moves the fewest tokens for any requested number of pages. On 38 test sessions, the policy matches the throughput of the best baselines in multi-turn and single-turn serving, and moves 85\% and 15\% less data than per-turn compaction, respectively. Compared with no compaction, it raises single-turn throughput by 73\% at a pool of 1.2 times the minimum footprint.
+\end{abstract}
+
+\begin{IEEEkeywords}
+KV cache, memory compaction, LLM serving, GPU memory management, paged attention
+\end{IEEEkeywords}
+
+% ------------------------------------------------------------------ 1
+\section{Introduction}
+
+A large language model keeps the keys and values of earlier tokens in a \emph{KV cache} so that each decoding step attends to them without recomputation. During serving, this cache occupies most of the GPU memory left after the model weights, and its size limits how many requests run together. Systems such as vLLM~\cite{vllm} store the cache in fixed-size pages, as in virtual memory. Eviction methods such as H2O~\cite{h2o} and SnapKV~\cite{snapkv} go further and drop tokens that contribute little to attention.
+
+Eviction and paging interact poorly. Eviction works on tokens, while the allocator works on pages. A page returns to the free list only after its last token is gone, so a page with one survivor costs as much as a full page (Fig.~\ref{fig:problem}). In our agent traces, 27.4\% of the pages in use are reclaimable in multi-turn sessions, and 45.3\% after the compression of a single long prompt.
+
+\emph{Compaction} moves surviving tokens into the holes of other pages and frees the emptied pages. It costs GPU memory bandwidth and runs on the critical path of decoding. This leads to our research question:
+
+\begin{center}
+\emph{When should a server compact the KV cache, how much should it move, and which pages should it empty?}
+\end{center}
+
+A natural first answer is to compact when the pool is nearly full. However, occupancy is the wrong signal: a pool at 92\% looks healthy, yet the next long prompt does not fit, and admission stalls. What matters is the gap between the pages that waiting work needs and the pages that are free. Our policy computes this gap at every step, compacts exactly when it is positive, and stops when it is closed.
+
+This report makes three contributions.
+\begin{itemize}
+    \item \textbf{Characterization.} We measure where reclaimable pages come from, and what compaction costs relative to a decoding step (Section~\ref{sec:char}).
+    \item \textbf{Policy.} We propose an online, demand-driven policy with four modules, and prove that its victim selection is optimal for a given page target (Section~\ref{sec:method}).
+    \item \textbf{Evaluation.} We replay real eviction traces on a GPU page pool, compare six online policies and an oracle on throughput and data moved, and isolate the role of each module (Section~\ref{sec:results}).
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.27cm,y=0.27cm,font=\footnotesize]
+\newcommand{\pg}[4]{% x y pattern label
+  \foreach \c [count=\i from 0] in #3 {
+    \ifnum\c=1 \fill[live] (#1+\i,#2) rectangle ++(0.9,0.9);\fi
+    \ifnum\c=2 \fill[moved] (#1+\i,#2) rectangle ++(0.9,0.9);\fi
+    \draw[black!35,line width=0.25pt] (#1+\i,#2) rectangle ++(0.9,0.9);}
+  \draw[line width=0.6pt] (#1-0.15,#2-0.15) rectangle ++(6.2,1.2);
+  \node[font=\scriptsize] at (#1+2.95,#2+1.75) {#4};}
+\node[anchor=west] at (-8.3,0.45) {(a) full pages};
+\pg{0}{0}{{1,1,1,1,1,1}}{page 0}\pg{7}{0}{{1,1,1,1,1,1}}{page 1}\pg{14}{0}{{1,1,1,1,1,1}}{page 2}
+\draw[-{Stealth},thick] (10,-0.7) -- (10,-2.1) node[midway,right,font=\scriptsize]{eviction};
+\node[anchor=west] at (-8.3,-4.05) {(b) holes};
+\pg{0}{-4.5}{{1,0,1,0,1,1}}{}\pg{7}{-4.5}{{0,1,0,1,0,1}}{}\pg{14}{-4.5}{{0,0,2,0,2,0}}{}
+\draw[-{Stealth},moved,thick] (16.9,-4.9) to[out=-160,in=-20] (2.6,-4.9);
+\draw[-{Stealth},thick] (10,-7.0) -- (10,-8.4) node[midway,right,font=\scriptsize]{compaction};
+\node[anchor=west] at (-8.3,-10.35) {(c) page freed};
+\pg{0}{-10.8}{{1,2,1,2,1,1}}{}\pg{7}{-10.8}{{0,1,0,1,0,1}}{}
+\draw[dashed,line width=0.6pt] (13.85,-10.95) rectangle ++(6.2,1.2);
+\node[font=\scriptsize] at (16.95,-10.35) {free page};
+\end{tikzpicture}
+\caption{Eviction leaves holes (b), and all three pages stay occupied although nine live tokens fit in two. Compaction moves the two red tokens and frees one page (c).}
+\label{fig:problem}
+\end{figure}
+
+% ------------------------------------------------------------------ 2
+\section{Related Work}
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{\input{fig_overview}}
+\caption{Overview of demand-driven compaction. Modules 1 and 2 turn queued, running and stalled work into a page demand. Module 3 compares the demand with the free pages $F'$ and sets the number $q$ of pages to free. Module 4 picks the pages with the fewest live tokens $o_p$. One GPU copy moves their tokens into holes and frees them.}
+\label{fig:flow}
+\end{figure*}
+
+\textbf{Paged KV memory.} vLLM~\cite{vllm} introduced PagedAttention, which removes the waste of reserving memory for the maximum sequence length. Orca~\cite{orca} schedules requests at the granularity of one iteration, and SGLang~\cite{sglang} shares prefixes among requests. These systems free the pages of a request when it finishes. Token eviction adds a second source of free space, inside the pages of running requests.
+
+\textbf{KV-cache eviction.} H2O~\cite{h2o} keeps tokens with high accumulated attention together with a recent window. SnapKV~\cite{snapkv} compresses the prompt once, using the attention of its last tokens. StreamingLLM~\cite{streaming} keeps attention sinks and a sliding window. Scissorhands~\cite{scissorhands} and PyramidKV~\cite{pyramidkv} refine which tokens to keep and how to distribute the budget among layers. All of them select tokens and leave the physical layout to the allocator. Quantization such as KIVI~\cite{kivi} and offloading such as FlexGen~\cite{flexgen} reduce the footprint along other axes and combine with compaction.
+
+\textbf{Compaction.} DiffKV~\cite{diffkv} is the closest work. It mixes pruning with several precisions and compacts pages in parallel on the GPU during the prompt phase. Our \emph{Eager-per-turn} baseline follows DiffKV: it fully compacts a session after every prompt compression. The problem also resembles segment cleaning in log-structured file systems~\cite{lfs}, where live data is copied out of sparse segments. There, a cleaner copies data to regain sequential bandwidth. Here, scattered pages are as fast to read as contiguous ones (Section~\ref{sec:char}), so the value of compaction is memory for admission and growth, and our policy is built around that value.
+
+
+% ------------------------------------------------------------------ 3
+\section{Problem Formulation}\label{sec:problem}
+
+\textbf{Pool and streams.} A pool has $N$ pages of $P$ token slots. Each request owns one \emph{stream} per (layer, KV head) pair, with its own page table. Let $F$ be the number of free pages. For a stream $s$, let $U_s$ be its pages in use, $L_s$ its live tokens, and $H_s$ the dead slots in its pages, including those in its append page. For a page $p$, let $o_p$ be its live tokens. The number of reclaimable pages is
+\begin{equation}
+R=\sum_s \bigl(U_s-\lceil L_s/P\rceil\bigr).
+\label{eq:reclaim}
+\end{equation}
+
+\textbf{Decision.} After the writes and evictions of each decoding step, a policy chooses a set $V$ of victim pages. The live tokens of $V$ move into dead slots of the same stream in one batched GPU copy, and the pages in $V$ return to the free list. Emptying $k$ pages of a stream is possible exactly when the remaining pages hold enough dead slots. The $k$ victims with $o$ live tokens contain $kP-o$ dead slots themselves, so the condition is $H_s-(kP-o)\ge o$, that is,
+\begin{equation}
+k\le k_s=\lfloor H_s/P\rfloor .
+\label{eq:cap}
+\end{equation}
+
+\textbf{Cost.} Moving a slot copies its key and value. With $b$ bytes per slot, the traffic is $B(V)=b\sum_{p\in V}o_p$, and the copy time is linear in the pages moved, $t(n)=a+\beta n$.
+
+\textbf{Objective.} A request stalls when its next write needs more pages than are free, and a queued request waits until its admission need fits. Over a run, we want high session throughput and low traffic:
+\begin{equation}
+\max\; \frac{\text{sessions completed}}{\text{total time}},\qquad
+\min\; \sum_t B(V_t).
+\label{eq:obj}
+\end{equation}
+The policy is \emph{online}: at step $t$ it sees the pool state and requests that have arrived, and it has no access to future evictions, arrivals, prompt lengths or session ends.
+
+% ------------------------------------------------------------------ 4
+\section{Methodology}\label{sec:method}
+
+
+Fig.~\ref{fig:flow} shows the policy inside the serving loop. It answers the research question with four modules: two decide \emph{when}, one decides \emph{how much}, and one decides \emph{which}.
+
+\subsection{When: Admission and Growth Demand}
+
+\textbf{Growth demand.} Running sessions need pages to keep writing. Let $g_r(n)$ be the pages that session $r$ allocates to append $n$ tokens to all its streams. A decoding session is counted with one token, and a session whose write stalled is counted with the size $n_r$ of that write:
+\begin{equation}
+D^{\text{grow}}=\Bigl[\textstyle\sum_{r\,\text{running}} g_r(1),\; g_{r_1}(n_{r_1}),\; g_{r_2}(n_{r_2}),\dots\Bigr].
+\end{equation}
+
+\textbf{Admission demand.} The first $K$ arrived requests in the queue need pages to start. Request $j$ needs $A_j$ pages for its first prompt and its cache budget:
+\begin{equation}
+A_j=S\left(\lceil \ell_j/P\rceil+\lceil C/P\rceil\right),
+\end{equation}
+where $\ell_j$ is the prompt length, $C$ the token budget, and $S$ the number of streams. Planning for $K$ requests lets several sessions enter in the same step.
+
+\textbf{Shortfall.} Both demands form one list $d_1,d_2,\dots$ in service order: decoding, stalled writes, and queued requests. Let $F'$ be the free pages plus the pages of sessions that just finished. Compaction can add at most $\hat R=\sum_s k_s$ pages. The policy serves the longest prefix that is reachable:
+\begin{equation}
+m^\star=\max\Bigl\{m:\textstyle\sum_{i\le m} d_i\le F'+\hat R\Bigr\},
+\end{equation}
+\begin{equation}
+\Delta=\max\Bigl(0,\;\textstyle\sum_{i\le m^\star} d_i-F'\Bigr).
+\label{eq:delta}
+\end{equation}
+When $\Delta=0$ the policy moves nothing. The prefix rule avoids moving data for a request that could not proceed even after full compaction.
+
+\subsection{How Much: Sizing}
+
+When $\Delta>0$, the policy frees $\Delta+\rho N$ pages and stops. The small reserve $\rho N$ absorbs the growth of the next few steps. Holes that are not needed now stay in place, and later evictions empty many of those pages at no cost.
+
+\subsection{Which: Victim Selection}
+
+Pages are sorted by live tokens $o_p$, and the policy takes them in this order, skipping a page when its stream has reached its cap $k_s$.
+
+\begin{proposition}
+For any target $q\le\hat R$, this greedy rule moves the fewest tokens among all sets of $q$ victim pages that can be emptied.
+\end{proposition}
+\begin{proof}
+By \eqref{eq:cap}, a set is feasible if and only if it contains at most $k_s$ pages of each stream $s$. These sets are the independent sets of a partition matroid, and limiting their size to $q$ gives a truncated matroid. Choosing the elements with the smallest weights $o_p$ greedily yields a minimum-weight basis of a matroid.
+\end{proof}
+
+Algorithm~\ref{alg:main} lists one decision. Its inputs are the current page tables, the queue and the stalled writes, so it runs online.
+
+\begin{algorithm}[t]
+\caption{Demand-driven compaction at one step}
+\label{alg:main}
+\begin{algorithmic}[1]
+\Require free pages $F'$, queue, sessions, $K$, $\rho$
+\State $d\gets$ growth demand, then admission demand of the first $K$ queued requests
+\If{$\sum_i d_i\le F'$} \Return \EndIf
+\State $k_s\gets\lfloor H_s/P\rfloor$ for every stream $s$; $\hat R\gets\sum_s k_s$
+\State compute $\Delta$ from \eqref{eq:delta}
+\If{$\Delta=0$} \Return \EndIf
+\State $q\gets\Delta+\rho N$; $V\gets\emptyset$
+\For{page $p$ in ascending order of $o_p$}
+  \If{$|V|=q$} \textbf{break} \EndIf
+  \If{$V$ has fewer than $k_{s(p)}$ pages of stream $s(p)$}
+     \State $V\gets V\cup\{p\}$
+  \EndIf
+\EndFor
+\State move live tokens of $V$ in one GPU copy; free $V$
+\end{algorithmic}
+\end{algorithm}
+
+% ------------------------------------------------------------------ 5
+\section{Experiment Setting and Results}\label{sec:results}
+
+\subsection{Setting}
+
+\textbf{Platform and traces.} All experiments run on one RTX~5090 (32\,GB) with PyTorch~2.9.1 and Qwen2.5-1.5B-Instruct~\cite{qwen} in FP16 (28 layers, 2 KV heads, head dimension 128). We run the model on 48 SWE-smith~\cite{swesmith} agent sessions and log every evicted token. Each session has 1{,}536 to 8{,}190 tokens. The cache budget is $C=1{,}024$ tokens, the page size is $P=16$, SnapKV compresses each prompt, and H2O evicts during decoding with a recent window of 128.
+
+\textbf{Scenarios.} In the \emph{multi-turn} scenario, a session runs turn by turn (2 to 20 turns), and every turn is prefilled, compressed and decoded. In the \emph{single-turn} scenario, the same trajectory forms one long prompt that is compressed once and decoded for 70 to 113 tokens. In both, all sessions arrive at step 0. A \emph{load sweep} on the multi-turn scenario uses a pool of 0.6 times the minimum footprint and varies the arrival gap from 0 to 160 steps.
+
+\textbf{Replay.} All policies replay the same evictions on a page pool held in GPU memory, with closed-loop admission. The time of a step is the measured decoding time at the current batch size plus the measured time of the compaction copy. The minimum footprint holds all 38 test sessions at their budget and perfectly compacted (1.04\,GB). We report the pool size as a multiple of it, so a pool size of 1.2 has 20\% more pages than this minimum. A run deadlocks when no session makes progress for 400 steps. After compactions, we check page tables, payloads and paged attention against a dense reference. All 15{,}960 checks for our policy pass, with a maximum attention error of $2.4\times10^{-7}$.
+
+\textbf{Baselines.} \emph{Never} does not compact. \emph{Every-step} empties every page it can at each step. \emph{Periodic} does so every $T=8$ steps. \emph{Threshold} empties pages with occupancy below $\theta=0.9$. \emph{Eager-per-turn} compacts a session after each prompt compression. \emph{Oracle} knows the next step's demand, future evictions and session ends, and moves data lazily. It serves as a reference for traffic.
+
+\textbf{Protocol.} Parameters are chosen on 10 development sessions, and results are reported on the other 38 with three arrival orders. Our policy uses $K=16$ and $\rho=2\%$.
+
+\textbf{Metrics.} We use one metric for performance and one for efficiency. \emph{Normalized goodput} is the completed sessions per second divided by the best value among all policies in the same setting and arrival order. \emph{Data moved} is the MB copied per 1{,}000 processed tokens.
+
+\subsection{Waste and Cost}\label{sec:char}
+
+\begin{table}[t]
+\centering
+\caption{Reclaimable pages (\% of pages in use), averaged over the last half of the turns (multi-turn) and over the decoding phase (single-turn)}
+\label{tab:e1}
+\begin{tabular}{lcc}
+\toprule
+Setting & Multi-turn & Single-turn \\
+\midrule
+Append-only, $P=16$ & 27.4 & 45.3 \\
+Append-only, $P=32$ & 32.1 & 55.1 \\
+Append-only, $P=64$ & 36.1 & 62.9 \\
+Slot reuse, $P=16$ & 17.5 & 44.3 \\
+Decode evictions only, $P=16$ & 7.9 & 1.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{rep_e1.pdf}
+\caption{Reclaimable pages over a session ($P=16$, mean of 48 sessions). Progress counts written tokens. Panel (b) shows the last 10\%, where the prompt is compressed and decoding starts.}
+\label{fig:e1}
+\end{figure}
+
+\textbf{Where the waste comes from.} Fig.~\ref{fig:e1} and Table~\ref{tab:e1} show the reclaimable fraction. It is zero before the first eviction and rises with the first compression. In multi-turn sessions it stays above 16\% from then on, since every turn creates new holes. Prompt compression is the main source: with decode evictions alone, the fraction falls to 7.9\% and 1.1\%. Larger pages waste more. Letting new tokens reuse dead slots removes a third of the multi-turn waste and almost none of the single-turn waste, where one token per step cannot refill holes created in bulk.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{rep_cost.pdf}
+\caption{Time of one compaction copy against one decoding step, measured and estimated by the roofline model~\cite{roofline}.}
+\label{fig:cost}
+\end{figure}
+
+\textbf{What compaction costs.} Fig.~\ref{fig:cost} compares a compaction copy with a decoding step. Moving up to 4{,}096 slots takes about 7\,$\mu$s, the cost of one kernel launch, while a decoding step takes 6.5 to 7.0\,ms. The page-copy cost fits $t(n)=a+\beta n$ with $a\approx3.5\,\mu$s and $R^2\ge0.993$. Paged attention is equally fast on scattered and contiguous pages (time ratio 0.999 to 1.002), so the benefit of compaction is memory. Within a full replay, our policy spends at most 0.34\% of the total step time on copies.
+
+\subsection{Comparison with Baselines}
+
+\begin{table*}[t]
+\centering
+\caption{Performance and efficiency on the test sessions, averaged over all settings and three arrival orders. Goodput is normalized, and data moved is in MB per 1k tokens. DL is the number of deadlocked runs. Periodic and Threshold are not part of the load sweep. Bold marks the best goodput, and the lowest traffic among online policies whose goodput is within 1\% of it.}
+\label{tab:main}
+\begin{tabular}{l ccc ccc ccc}
+\toprule
+& \multicolumn{3}{c}{Multi-turn (7 pool sizes)} & \multicolumn{3}{c}{Single-turn (7 pool sizes)} & \multicolumn{3}{c}{Load sweep (6 arrival gaps)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+Policy & Goodput\,$\uparrow$ & Data moved\,$\downarrow$ & DL & Goodput\,$\uparrow$ & Data moved\,$\downarrow$ & DL & Goodput\,$\uparrow$ & Data moved\,$\downarrow$ & DL \\
+\midrule
+Never          & 0.571 & 0    & 9/21 & 0.681 & 0    & 0/21 & 0.526 & 0    & 15/18 \\
+Eager-per-turn & 0.999 & 2.30 & 0/21 & 0.989 & 0.98 & 0/21 & 0.730 & 2.27 & 8/18 \\
+Every-step     & 0.997 & 3.24 & 0/21 & 0.992 & 1.35 & 0/21 & 0.934 & 3.24 & 0/18 \\
+Periodic       & 0.999 & 3.16 & 0/21 & 0.975 & 1.30 & 0/21 & --    & --   & --   \\
+Threshold      & 0.996 & 3.24 & 0/21 & 0.990 & 1.35 & 0/21 & --    & --   & --   \\
+\textbf{Ours}  & \textbf{1.000} & \textbf{0.35} & 0/21 & \textbf{0.998} & \textbf{0.83} & 0/21 & \textbf{0.960} & \textbf{0.84} & 1/18 \\
+\midrule
+Oracle (reference) & 1.000 & 0.41 & 0/21 & 0.956 & 0.56 & 0/21 & 0.936 & 1.27 & 0/18 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{rep_main.pdf}
+\caption{Results over pool size and load. Lines are means of three arrival orders and bands span the minimum and maximum. Settings with a deadlocked run are omitted from (a). In (d), a deadlocked run contributes the sessions it finished.}
+\label{fig:main}
+\end{figure*}
+
+Table~\ref{tab:main} summarizes all settings, and Fig.~\ref{fig:main} shows the trends.
+
+\textbf{Multi-turn.} Compaction is required up to a pool size of 1.3, where Never deadlocks in every run. Every compacting policy completes all 38 sessions at 1.91 to 1.92 sessions/s. The run takes about 2{,}968 steps, the length of the longest session, so throughput is at its ceiling and traffic separates the policies. Our policy moves 1.18, 0.75 and 0.37\,MB per 1k tokens at pool sizes of 1.1, 1.2 and 1.3, which is 49\%, 68\% and 84\% less than Eager-per-turn (Fig.~\ref{fig:main}a). Averaged over pools, the saving is 85\% over Eager-per-turn and 89\% over Every-step. Its traffic is at or below that of the Oracle at every pool size: the Oracle prepares pages for a prompt one step ahead, while our policy waits for the actual demand.
+
+\textbf{Single-turn.} Compaction raises throughput directly. At a pool size of 1.2, our policy reaches 46.2 sessions/s, against 26.7 for Never (Fig.~\ref{fig:main}b). Without compaction, occupancy there stays at or below 91.7\%, yet the queue waits for pages. The admission demand of our policy sees this wait directly. Our throughput is within 1\% of Eager-per-turn and Every-step from a pool size of 1.2 on, with 15\% and 38\% less data moved on average. At 1.1, it gains 7\% in throughput over Eager-per-turn and moves 14\% more data. The Oracle plans for one queued request per step and reaches 42.5 sessions/s at 1.2, which shows the value of planning for several. At a pool size of 2.0, Never also reaches full speed (47.4 sessions/s). Our policy still moves 0.68\,MB per 1k tokens there, and in return admits queued requests slightly earlier (31.8 against 31.5 sessions running on average).
+
+\textbf{Load sweep.} At a gap of 10 steps, our policy reaches 1.42 sessions/s against 1.07 for Every-step, with 61\% less data moved. From a gap of 20 on, the throughput of the two is within 1\%, and our policy moves at least 64\% less. At a gap of 0, all sessions compete for a pool of 0.6 times the minimum footprint. Two of the three arrival orders finish faster than Every-step (1.40 and 1.15 against 1.04 and 0.85 sessions/s), and one deadlocks after 3 sessions. Every-step completes all three, so eager compaction is the better choice at this extreme. The baselines that wait for memory pressure fare worse under load. Never deadlocks in every run up to a gap of 80. Eager-per-turn deadlocks in every run at gaps of 0 and 10, and finishes 8 of 38 sessions on average at a gap of 10. Against the Oracle, our policy moves 50\% less data at a gap of 10 (1.27 against 2.52\,MB per 1k tokens). From a gap of 40 on, both move at most 0.6\,MB per 1k tokens.
+
+\subsection{Compaction Frequency and Latency}
+
+\textbf{How often each policy compacts.} Our policy compacts rarely and moves only the shortfall each time. In multi-turn serving it compacts 5.3 times per run on average, against 175 times for Eager-per-turn, 1{,}231 for Every-step and 20 for the Oracle. In single-turn serving it compacts 6.0 times, against 9.4 for Eager-per-turn and 97 for Every-step. In the load sweep it compacts 18 times per completed run, against 1{,}545 for Every-step. With so few copies, compaction adds little to the step time (Section~\ref{sec:char}).
+
+\textbf{Per-token latency.} Compaction runs on the critical path, so we also measure the time per output token (TPOT). In multi-turn serving, the mean TPOT of all compacting policies is 6.78 to 6.82\,ms, and ours is the lowest at 6.78\,ms. The 99th percentile stays at 7.05\,ms for our policy and at 7.11\,ms for Every-step. Threshold is less stable. At a pool size of 1.1 in single-turn serving, its 99th-percentile TPOT reaches 24.0\,ms in one run, while ours stays below 7.2\,ms in every run. Never has a lower single-turn TPOT (6.89\,ms) only because it runs 19.7 sessions at a time on average, against 29.6 for our policy.
+
+\subsection{Ablation}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{rep_ablation.pdf}
+\caption{Ablation on the test sessions, relative to the full policy. \textbf{D} marks variants with deadlocked runs, whose traffic is omitted; 0 marks a variant that moves nothing.}
+\label{fig:abl}
+\end{figure}
+
+Fig.~\ref{fig:abl} removes one module at a time. Each module has its own effect.
+\begin{itemize}
+    \item \textbf{Admission demand} drives single-turn throughput. Without it, the policy never compacts there, and throughput falls from 46.2 to 26.7 sessions/s at a pool size of 1.2.
+    \item \textbf{Growth demand} keeps running sessions alive. Without it, all multi-turn runs at pool sizes of 1.1 and 1.3 deadlock, and the load sweep completes 6 of 38 sessions on average at a gap of 20.
+    \item \textbf{Sizing} controls traffic when the pool has slack. Without it, multi-turn traffic grows by 9\% at a pool size of 1.1 and by 157\% at 1.3.
+    \item \textbf{Victim selection} reduces traffic in every scenario. Taking pages in page-table order moves 59\% to 61\% more data in the single-turn scenario, and 82\% to 204\% more at multi-turn pool sizes of 1.1 and 1.3.
+\end{itemize}
+
+The load sweep also shows how the modules interact under overload. At a gap of 10, removing admission demand raises throughput from 1.42 to 1.63 sessions/s, as fewer sessions then compete for the pool. At a gap of 0, removing sizing completes all 38 sessions in every arrival order at 1.47 sessions/s. These two results guide the overload mode outlined in Section~\ref{sec:concl}.
+
+We also tested a fifth module that predicts which pages will soon empty by themselves. Even with perfect knowledge of future evictions, it changed traffic by at most 3\% in the ablation settings, so taking the pages with the fewest live tokens leaves little for a predictor to add. The final policy has four modules.
+
+% ------------------------------------------------------------------ 6
+\section{Conclusion}\label{sec:concl}
+
+We studied when, how much and which pages to compact in a paged KV cache with token eviction. Eviction leaves 27\% of pages reclaimable in multi-turn agent sessions and 45\% after a long prompt is compressed. A compaction copy costs microseconds against a decoding step of milliseconds, so the key decision is the trigger. Triggering on the page demand of present work, sizing each compaction to that demand, and emptying the cheapest pages give the throughput of the best baselines with 85\% less traffic than per-turn compaction in multi-turn serving and 15\% less in single-turn serving. The ablation shows that each of the four modules is responsible for a distinct part of this result.
+
+Under extreme load, one of the 18 runs in the load sweep deadlocked. The next step is an overload mode that switches to full compaction and throttles admission when stalls persist. Larger models, larger budgets and memory tiers with lower bandwidth, where each moved byte costs more, are natural settings for the traffic savings shown here.
+
+\newpage
+
+\begin{thebibliography}{00}
+\bibitem{vllm} W. Kwon \emph{et al.}, ``Efficient memory management for large language model serving with PagedAttention,'' in \emph{Proc. SOSP}, 2023.
+\bibitem{h2o} Z. Zhang \emph{et al.}, ``H$_2$O: Heavy-hitter oracle for efficient generative inference of large language models,'' in \emph{Proc. NeurIPS}, 2023.
+\bibitem{snapkv} Y. Li \emph{et al.}, ``SnapKV: LLM knows what you are looking for before generation,'' in \emph{Proc. NeurIPS}, 2024.
+\bibitem{orca} G.-I. Yu \emph{et al.}, ``Orca: A distributed serving system for transformer-based generative models,'' in \emph{Proc. OSDI}, 2022.
+\bibitem{sglang} L. Zheng \emph{et al.}, ``SGLang: Efficient execution of structured language model programs,'' in \emph{Proc. NeurIPS}, 2024.
+\bibitem{streaming} G. Xiao \emph{et al.}, ``Efficient streaming language models with attention sinks,'' in \emph{Proc. ICLR}, 2024.
+\bibitem{scissorhands} Z. Liu \emph{et al.}, ``Scissorhands: Exploiting the persistence of importance hypothesis for LLM KV cache compression at test time,'' in \emph{Proc. NeurIPS}, 2023.
+\bibitem{pyramidkv} Z. Cai \emph{et al.}, ``PyramidKV: Dynamic KV cache compression based on pyramidal information funneling,'' arXiv:2406.02069, 2024.
+\bibitem{kivi} Z. Liu \emph{et al.}, ``KIVI: A tuning-free asymmetric 2bit quantization for KV cache,'' in \emph{Proc. ICML}, 2024.
+\bibitem{flexgen} Y. Sheng \emph{et al.}, ``FlexGen: High-throughput generative inference of large language models with a single GPU,'' in \emph{Proc. ICML}, 2023.
+\bibitem{diffkv} Y. Zhang \emph{et al.}, ``DiffKV: Differentiated memory management for large language models with parallel KV compaction,'' in \emph{Proc. SOSP}, 2025.
+\bibitem{lfs} M. Rosenblum and J. K. Ousterhout, ``The design and implementation of a log-structured file system,'' \emph{ACM Trans. Comput. Syst.}, vol. 10, no. 1, pp. 26-52, 1992.
+\bibitem{qwen} Qwen Team, ``Qwen2.5 technical report,'' arXiv:2412.15115, 2024.
+\bibitem{swesmith} J. Yang \emph{et al.}, ``SWE-smith: Scaling data for software engineering agents,'' arXiv:2504.21798, 2025.
+\bibitem{roofline} S. Williams, A. Waterman, and D. Patterson, ``Roofline: An insightful visual performance model for multicore architectures,'' \emph{Commun. ACM}, vol. 52, no. 4, pp. 65-76, 2009.
+\end{thebibliography}
+
+\end{document}

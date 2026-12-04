@@ -1,0 +1,26 @@
+{
+  "session_id": "msiemens__tinydb.10644a0e.func_pm_ctrl_invert_if__ubmk84m6",
+  "scenario": "s-agent",
+  "turn_prefill": [
+    910,
+    542,
+    0,
+    171,
+    0,
+    6351,
+    0
+  ],
+  "turn_decode": [
+    0,
+    0,
+    96,
+    0,
+    66,
+    0,
+    54
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

@@ -1,0 +1,16 @@
+{
+  "session_id": "tornadoweb__tornado.d5ac65c1.func_pm_class_rm_funcs__0boo4a8s",
+  "scenario": "s-single",
+  "turn_prefill": [
+    2539,
+    0
+  ],
+  "turn_decode": [
+    0,
+    70
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

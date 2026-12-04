@@ -1,0 +1,26 @@
+{
+  "session_id": "gruns__furl.da386f68.func_pm_ctrl_shuffle__xl74y5p7",
+  "scenario": "s-agent",
+  "turn_prefill": [
+    910,
+    564,
+    0,
+    80,
+    0,
+    6158,
+    0
+  ],
+  "turn_decode": [
+    0,
+    0,
+    104,
+    0,
+    61,
+    0,
+    48
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

@@ -1,0 +1,16 @@
+{
+  "session_id": "kayak__pypika.1c9646f0.func_pm_class_rm_funcs__muwfrdsf",
+  "scenario": "s-single",
+  "turn_prefill": [
+    5262,
+    0
+  ],
+  "turn_decode": [
+    0,
+    96
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

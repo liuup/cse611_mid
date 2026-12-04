@@ -1,0 +1,7 @@
+wrote E1 figures
+wrote E2 figures
+wrote tables
+s-agent: 49 cells
+s-single: 35 cells
+wrote E5
+wrote E6

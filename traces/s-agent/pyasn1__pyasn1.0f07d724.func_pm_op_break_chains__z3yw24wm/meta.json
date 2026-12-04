@@ -1,0 +1,30 @@
+{
+  "session_id": "pyasn1__pyasn1.0f07d724.func_pm_op_break_chains__z3yw24wm",
+  "scenario": "s-agent",
+  "turn_prefill": [
+    910,
+    621,
+    0,
+    726,
+    0,
+    5225,
+    0,
+    17,
+    0
+  ],
+  "turn_decode": [
+    0,
+    0,
+    98,
+    0,
+    67,
+    0,
+    55,
+    0,
+    64
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

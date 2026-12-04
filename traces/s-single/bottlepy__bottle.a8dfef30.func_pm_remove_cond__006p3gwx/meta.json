@@ -1,0 +1,16 @@
+{
+  "session_id": "bottlepy__bottle.a8dfef30.func_pm_remove_cond__006p3gwx",
+  "scenario": "s-single",
+  "turn_prefill": [
+    5068,
+    0
+  ],
+  "turn_decode": [
+    0,
+    93
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

@@ -1,0 +1,26 @@
+{
+  "session_id": "pyasn1__pyasn1.0f07d724.func_pm_remove_cond__yw02f11g",
+  "scenario": "s-agent",
+  "turn_prefill": [
+    910,
+    663,
+    0,
+    726,
+    0,
+    2273,
+    0
+  ],
+  "turn_decode": [
+    0,
+    0,
+    92,
+    0,
+    84,
+    0,
+    48
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

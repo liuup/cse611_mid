@@ -1,0 +1,16 @@
+{
+  "session_id": "alecthomas__voluptuous.a7a55f83.func_pm_class_rm_funcs__ik5e23q2",
+  "scenario": "s-single",
+  "turn_prefill": [
+    2545,
+    0
+  ],
+  "turn_decode": [
+    0,
+    98
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

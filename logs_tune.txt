@@ -1,0 +1,51 @@
+dev=10 test=38 prior=274 units footprint=35840 pages
+  Periodic (T=8)     {} -> (13, 4.413, -5.234509496087595)
+  Periodic (T=32)    {} -> (13, 4.401, -4.534299046050427)
+  Periodic (T=128)   {} -> (13, 3.411, -3.0585416742169946)
+  Threshold (θ=0.5)  {} -> (10, 3.868, -4.075265674761553)
+  Threshold (θ=0.7)  {} -> (10, 3.876, -5.540733366826594)
+  Threshold (θ=0.9)  {} -> (13, 4.409, -5.516099366877853)
+  Ours               {'low_watermark': 0.8, 'high_watermark': 0.6, 'byte_cap_frac': 0.002} -> (13, 4.381, -4.822940279356324)
+  Ours               {'low_watermark': 0.8, 'high_watermark': 0.6, 'byte_cap_frac': 0.005} -> (13, 4.381, -5.445757475613959)
+  Ours               {'low_watermark': 0.8, 'high_watermark': 0.6, 'byte_cap_frac': 0.02} -> (13, 4.395, -5.858709402272963)
+  Ours               {'low_watermark': 0.8, 'high_watermark': 0.75, 'byte_cap_frac': 0.002} -> (13, 4.378, -3.908951390279568)
+  Ours               {'low_watermark': 0.8, 'high_watermark': 0.75, 'byte_cap_frac': 0.005} -> (13, 4.239, -4.31478154979051)
+  Ours               {'low_watermark': 0.8, 'high_watermark': 0.75, 'byte_cap_frac': 0.02} -> (13, 4.255, -4.65611811698003)
+  Ours               {'low_watermark': 0.9, 'high_watermark': 0.6, 'byte_cap_frac': 0.002} -> (13, 4.38, -4.826867850456582)
+  Ours               {'low_watermark': 0.9, 'high_watermark': 0.6, 'byte_cap_frac': 0.005} -> (13, 4.381, -5.441128552531511)
+  Ours               {'low_watermark': 0.9, 'high_watermark': 0.6, 'byte_cap_frac': 0.02} -> (13, 4.394, -5.856723468765501)
+  Ours               {'low_watermark': 0.9, 'high_watermark': 0.75, 'byte_cap_frac': 0.002} -> (13, 4.238, -3.8706944853142673)
+  Ours               {'low_watermark': 0.9, 'high_watermark': 0.75, 'byte_cap_frac': 0.005} -> (13, 3.215, -4.0580498110471055)
+  Ours               {'low_watermark': 0.9, 'high_watermark': 0.75, 'byte_cap_frac': 0.02} -> (13, 3.227, -4.309561645949322)
+  Ours               {'low_watermark': 0.95, 'high_watermark': 0.6, 'byte_cap_frac': 0.002} -> (13, 4.383, -4.683879512559203)
+  Ours               {'low_watermark': 0.95, 'high_watermark': 0.6, 'byte_cap_frac': 0.005} -> (13, 4.383, -5.308823818081776)
+  Ours               {'low_watermark': 0.95, 'high_watermark': 0.6, 'byte_cap_frac': 0.02} -> (13, 4.396, -5.73507250847249)
+  Ours               {'low_watermark': 0.95, 'high_watermark': 0.75, 'byte_cap_frac': 0.002} -> (13, 4.03, -3.5733820948078385)
+  Ours               {'low_watermark': 0.95, 'high_watermark': 0.75, 'byte_cap_frac': 0.005} -> (13, 4.147, -4.1841245928770086)
+  Ours               {'low_watermark': 0.95, 'high_watermark': 0.75, 'byte_cap_frac': 0.02} -> (13, 4.255, -4.3751887831608425)
+tuned: {
+  "periodic_T": 8,
+  "threshold_theta": 0.9,
+  "ours": {
+    "low_watermark": 0.95,
+    "high_watermark": 0.6,
+    "byte_cap_frac": 0.02,
+    "prior_units": 274.1
+  },
+  "dev_sessions": [
+    "pdfminer__pdfminer.six.1a8bd2f7.func_pm_remove_assign__6ren7glx",
+    "Project-MONAI__MONAI.a09c1f08.func_pm_op_change__508sq64p",
+    "mahmoud__boltons.3bfcfdd0.func_pm_remove_assign__lukb6vb8",
+    "seperman__deepdiff.ed252022.func_pm_ctrl_invert_if__u0b1jp8e",
+    "conan-io__conan.86f29e13.func_pm_remove_cond__3o53q1vz",
+    "gruns__furl.da386f68.func_pm_ctrl_shuffle__xl74y5p7",
+    "prettytable__prettytable.ca90b055.func_pm_ctrl_shuffle__a0ej9ceh",
+    "Suor__funcy.207a7810.func_pm_remove_cond__wvdfzp5u",
+    "tobymao__sqlglot.036601ba.func_pm_remove_assign__gtf491mj",
+    "jawah__charset_normalizer.1fdd6463.func_pm_ctrl_shuffle__nlxtqzfh"
+  ],
+  "dev_pool_x": [
+    1.15,
+    1.4
+  ]
+}

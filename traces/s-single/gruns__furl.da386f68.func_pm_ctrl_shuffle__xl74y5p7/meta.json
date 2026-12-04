@@ -1,0 +1,16 @@
+{
+  "session_id": "gruns__furl.da386f68.func_pm_ctrl_shuffle__xl74y5p7",
+  "scenario": "s-single",
+  "turn_prefill": [
+    7712,
+    0
+  ],
+  "turn_decode": [
+    0,
+    104
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

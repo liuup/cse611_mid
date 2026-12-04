@@ -1,0 +1,16 @@
+{
+  "session_id": "agronholm__typeguard.b6a7e438.func_pm_ctrl_shuffle__qr98o5at",
+  "scenario": "s-single",
+  "turn_prefill": [
+    5481,
+    0
+  ],
+  "turn_decode": [
+    0,
+    97
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

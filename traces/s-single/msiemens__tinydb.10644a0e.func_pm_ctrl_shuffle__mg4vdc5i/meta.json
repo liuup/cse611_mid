@@ -1,0 +1,16 @@
+{
+  "session_id": "msiemens__tinydb.10644a0e.func_pm_ctrl_shuffle__mg4vdc5i",
+  "scenario": "s-single",
+  "turn_prefill": [
+    1620,
+    0
+  ],
+  "turn_decode": [
+    0,
+    95
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

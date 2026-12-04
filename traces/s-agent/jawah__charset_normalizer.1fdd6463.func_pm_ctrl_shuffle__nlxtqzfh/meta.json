@@ -1,0 +1,30 @@
+{
+  "session_id": "jawah__charset_normalizer.1fdd6463.func_pm_ctrl_shuffle__nlxtqzfh",
+  "scenario": "s-agent",
+  "turn_prefill": [
+    910,
+    561,
+    0,
+    276,
+    0,
+    109,
+    0,
+    4505,
+    0
+  ],
+  "turn_decode": [
+    0,
+    0,
+    104,
+    0,
+    54,
+    0,
+    64,
+    0,
+    54
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

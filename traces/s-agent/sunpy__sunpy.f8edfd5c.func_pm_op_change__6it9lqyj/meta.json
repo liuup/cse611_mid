@@ -1,0 +1,22 @@
+{
+  "session_id": "sunpy__sunpy.f8edfd5c.func_pm_op_change__6it9lqyj",
+  "scenario": "s-agent",
+  "turn_prefill": [
+    910,
+    608,
+    0,
+    5827,
+    0
+  ],
+  "turn_decode": [
+    0,
+    0,
+    96,
+    0,
+    50
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

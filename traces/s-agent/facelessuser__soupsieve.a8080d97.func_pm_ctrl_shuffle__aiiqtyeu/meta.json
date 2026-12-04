@@ -1,0 +1,26 @@
+{
+  "session_id": "facelessuser__soupsieve.a8080d97.func_pm_ctrl_shuffle__aiiqtyeu",
+  "scenario": "s-agent",
+  "turn_prefill": [
+    910,
+    645,
+    0,
+    1034,
+    0,
+    2011,
+    0
+  ],
+  "turn_decode": [
+    0,
+    0,
+    92,
+    0,
+    60,
+    0,
+    64
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

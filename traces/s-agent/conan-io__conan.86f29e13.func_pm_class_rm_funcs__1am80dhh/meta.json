@@ -1,0 +1,30 @@
+{
+  "session_id": "conan-io__conan.86f29e13.func_pm_class_rm_funcs__1am80dhh",
+  "scenario": "s-agent",
+  "turn_prefill": [
+    910,
+    560,
+    0,
+    40,
+    0,
+    1473,
+    0,
+    2857,
+    0
+  ],
+  "turn_decode": [
+    0,
+    0,
+    94,
+    0,
+    58,
+    0,
+    91,
+    0,
+    56
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

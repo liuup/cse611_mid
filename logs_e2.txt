@@ -1,0 +1,19 @@
+[1/5] batched copy ...
+[1b]  slot-granular move ...
+[2/5] page table update ...
+[3/5] interference ...
+[4/5] layout effect ...
+[5/5] step time ...
+
+cost(n) = a + b*n  [us; a = launch floor, b fit on HBM-bound points]
+  page= 16: a=  3.56 us  b= 0.0109 us/page  R2=0.998  (b from measured, n>=16384)
+  page= 32: a=  3.50 us  b= 0.0222 us/page  R2=0.993  (b from measured, n>=4096)
+  page= 64: a=  3.53 us  b= 0.0431 us/page  R2=1.000  (b from measured, n>=4096)
+
+step time:
+ batch  seq_len  hf_step_ms  roofline_ms  kv_mb
+   1.0   2048.0    6.460800     2.067792   56.0
+   8.0   2048.0    6.658064     2.337948  448.0
+  32.0   2048.0    7.031408     3.264195 1792.0
+
+wrote /root/shang/cse611_mid/results/e2/e2_raw.csv

@@ -1,0 +1,16 @@
+{
+  "session_id": "cknd__stackprinter.219fcc52.func_pm_remove_assign__tynm7vz6",
+  "scenario": "s-single",
+  "turn_prefill": [
+    5862,
+    0
+  ],
+  "turn_decode": [
+    0,
+    91
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

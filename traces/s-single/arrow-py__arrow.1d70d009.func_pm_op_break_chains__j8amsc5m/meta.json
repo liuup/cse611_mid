@@ -1,0 +1,16 @@
+{
+  "session_id": "arrow-py__arrow.1d70d009.func_pm_op_break_chains__j8amsc5m",
+  "scenario": "s-single",
+  "turn_prefill": [
+    1692,
+    0
+  ],
+  "turn_decode": [
+    0,
+    96
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

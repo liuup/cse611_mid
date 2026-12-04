@@ -1,0 +1,16 @@
+{
+  "session_id": "scrapy__scrapy.35212ec5.func_pm_ctrl_shuffle__mxos0ku5",
+  "scenario": "s-single",
+  "turn_prefill": [
+    7253,
+    0
+  ],
+  "turn_decode": [
+    0,
+    101
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

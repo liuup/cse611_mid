@@ -1,0 +1,16 @@
+{
+  "session_id": "mahmoud__boltons.3bfcfdd0.func_pm_remove_assign__lukb6vb8",
+  "scenario": "s-single",
+  "turn_prefill": [
+    7585,
+    0
+  ],
+  "turn_decode": [
+    0,
+    112
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

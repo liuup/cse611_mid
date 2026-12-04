@@ -1,0 +1,16 @@
+{
+  "session_id": "pyupio__safety.7654596b.func_pm_op_change__om3lry85",
+  "scenario": "s-single",
+  "turn_prefill": [
+    6187,
+    0
+  ],
+  "turn_decode": [
+    0,
+    105
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

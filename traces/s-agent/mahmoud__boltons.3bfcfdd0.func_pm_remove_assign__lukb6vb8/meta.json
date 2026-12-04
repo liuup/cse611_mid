@@ -1,0 +1,30 @@
+{
+  "session_id": "mahmoud__boltons.3bfcfdd0.func_pm_remove_assign__lukb6vb8",
+  "scenario": "s-agent",
+  "turn_prefill": [
+    910,
+    519,
+    0,
+    577,
+    0,
+    5551,
+    0,
+    28,
+    0
+  ],
+  "turn_decode": [
+    0,
+    0,
+    112,
+    0,
+    66,
+    0,
+    50,
+    0,
+    68
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

@@ -1,0 +1,22 @@
+{
+  "session_id": "tobymao__sqlglot.036601ba.func_pm_remove_assign__gtf491mj",
+  "scenario": "s-agent",
+  "turn_prefill": [
+    910,
+    481,
+    0,
+    1348,
+    0
+  ],
+  "turn_decode": [
+    0,
+    0,
+    97,
+    0,
+    69
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

@@ -1,0 +1,34 @@
+{
+  "session_id": "Project-MONAI__MONAI.a09c1f08.func_pm_op_change__508sq64p",
+  "scenario": "s-agent",
+  "turn_prefill": [
+    910,
+    512,
+    0,
+    30,
+    0,
+    3404,
+    0,
+    1052,
+    0,
+    647,
+    0
+  ],
+  "turn_decode": [
+    0,
+    0,
+    82,
+    0,
+    54,
+    0,
+    98,
+    0,
+    72,
+    0,
+    75
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

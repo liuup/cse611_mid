@@ -1,0 +1,16 @@
+{
+  "session_id": "pallets__click.fde47b4b.func_pm_ctrl_invert_if__zv0n3x8u",
+  "scenario": "s-single",
+  "turn_prefill": [
+    4746,
+    0
+  ],
+  "turn_decode": [
+    0,
+    95
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

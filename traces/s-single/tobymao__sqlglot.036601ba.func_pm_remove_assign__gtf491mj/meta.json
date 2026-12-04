@@ -1,0 +1,16 @@
+{
+  "session_id": "tobymao__sqlglot.036601ba.func_pm_remove_assign__gtf491mj",
+  "scenario": "s-single",
+  "turn_prefill": [
+    2739,
+    0
+  ],
+  "turn_decode": [
+    0,
+    97
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

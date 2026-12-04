@@ -1,0 +1,16 @@
+{
+  "session_id": "sunpy__sunpy.f8edfd5c.func_pm_op_change__6it9lqyj",
+  "scenario": "s-single",
+  "turn_prefill": [
+    7345,
+    0
+  ],
+  "turn_decode": [
+    0,
+    96
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

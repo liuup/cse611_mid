@@ -1,0 +1,9 @@
+{
+  "scenario": "s-single",
+  "page_sizes": [
+    16,
+    32,
+    64
+  ],
+  "n_sessions": 48
+}

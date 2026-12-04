@@ -1,0 +1,183 @@
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[letterpaper,left=2cm,right=2cm,top=2cm,bottom=2cm,headsep=0.4cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage[font=small,labelfont=bf,skip=3pt]{caption}
+
+\IfFileExists{titlesec.sty}{%
+    \usepackage{titlesec}
+    \titleformat*{\section}{\Large\bfseries}
+    \titleformat*{\subsection}{\large\bfseries}
+    \titlespacing*{\section}{0pt}{0.6em}{0.2em}
+    \titlespacing*{\subsection}{0pt}{0.5em}{0.2em}
+}{}
+\IfFileExists{lmodern.sty}{\usepackage{lmodern}}{}
+
+\setlist[itemize]{leftmargin=1.5em, itemsep=1pt, topsep=2pt}
+\setlist[enumerate]{leftmargin=1.8em, itemsep=1pt, topsep=2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.3em}
+\setlength{\textfloatsep}{6pt plus 2pt}
+\setlength{\floatsep}{6pt plus 2pt}
+\setlength{\intextsep}{6pt plus 2pt}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{5}
+
+\graphicspath{{../figures/}}
+
+\makeatletter
+\def\ps@homework{%
+    \def\@oddhead{\hfil\small Yufei Xia, Shang Liu, Hanyu Pei \quad CSE 611 Midterm Status Report}%
+    \let\@evenhead\@oddhead
+    \def\@oddfoot{\hfil\small Page \thepage}%
+    \let\@evenfoot\@oddfoot
+}
+\makeatother
+\pagestyle{homework}
+
+\begin{document}
+
+\begin{titlepage}
+    \thispagestyle{empty}
+    \begin{center}
+        \vspace*{1cm}
+
+        \IfFileExists{uofl.jpg}{%
+            \includegraphics[width=\textwidth]{uofl.jpg}
+        }{%
+            {\LARGE University of Louisville}
+        }
+
+        \vspace{2.5cm}
+
+        {\Huge\bfseries
+        CSE 611: Computer Architecture\\[0.4em]
+        Fall 2026\\[1em]
+        Midterm Status Report\par}
+
+        \vspace{1.2cm}
+
+        {\Large\itshape Budgeted, Break-Even-Aware Physical KV-Cache\\[0.2em]
+        Compaction for GPU Decoding\par}
+
+        \vspace{1.8cm}
+
+        {\Large Yufei Xia, Shang Liu, Hanyu Pei\par}
+
+        \vspace{1.2cm}
+
+        {\large October 29, 2026\par}
+
+        \vfill
+    \end{center}
+\end{titlepage}
+
+\section{Introduction}
+
+During LLM decoding, the KV cache holds most of the GPU memory and limits how many requests can run at once. vLLM~\cite{vllm} stores the cache in fixed-size pages, and eviction methods such as H2O~\cite{h2o} and SnapKV~\cite{snapkv} drop tokens to keep long contexts within a budget. Evicting tokens does not return memory by itself: a page goes back to the free list only when it is completely empty, so the surviving tokens keep many partly filled pages occupied. \emph{Compaction} moves the survivors together and frees whole pages, at the cost of copying data on the critical path of decoding. DiffKV~\cite{diffkv} compacts at the prompt phase. Our project studies the \emph{policy} of compaction during generation, organized around three questions:
+\begin{enumerate}
+    \item[\textbf{Q1.}] Under realistic eviction, how much memory is held by partly filled pages, and how does this depend on page size, eviction phase and slot reuse?
+    \item[\textbf{Q2.}] On a current GPU, what does compaction cost compared with one decoding step?
+    \item[\textbf{Q3.}] Can a budgeted policy recover these pages with less data movement than naive policies?
+\end{enumerate}
+This report describes the system we built (Section~\ref{sec:method}), the results for all three questions (Section~\ref{sec:results}), and the work and schedule for the rest of the semester (Section~\ref{sec:plan}).
+
+\section{Methodology}\label{sec:method}
+
+\textbf{Platform and workload.} All experiments run on one RTX 5090 (32\,GB) with PyTorch 2.9.1 and Qwen2.5-1.5B-Instruct in FP16 (28 layers, 2 KV heads, head dimension 128). The workload is 48 SWE-smith agent trajectories, which reach the long multi-turn contexts where eviction is active. We study two scenarios. In the \emph{multi-turn} scenario, the agent session runs turn by turn: every turn is prefilled, compressed with SnapKV (window 64, pooling kernel 5) to a 1{,}024-token budget, and decoded with H2O eviction (recent window 128). In the \emph{single-turn} scenario, the same trajectory forms one prompt that is compressed once and followed by 192 decode steps.
+
+\textbf{Traces and page pool.} We run the model once per session and log every eviction as (step, turn, layer, KV head, position), tagged as prefill compression or decode eviction. All policies replay the same traces. The page pool is a real FP16 tensor pool on the GPU with a free list and one page table per (request, layer, KV head). To compact, we copy the remaining tokens of the selected pages into empty slots of other pages in the same page table with a single GPU copy, and then return the emptied pages to the free list. The replay then simulates serving. A new session starts once there are enough free pages for it. At every step, we apply the logged evictions, let the policy decide what to compact, and add the measured copy time to the step time.
+
+\textbf{Policies.} We compare our method with several policies: \emph{Never} does not compact. \emph{Every-step} compacts whenever a page can be freed, \emph{Periodic} every $T$ steps, and \emph{Threshold} when page occupancy falls below $\theta$. \emph{Eager-per-turn} fully compacts a session right after each prefill compression (DiffKV-inspired). \emph{Oracle} knows future evictions and session ends and compacts exactly the next step's page deficit. \emph{Ours} combines six components: fewest-moves-first victim selection, a break-even gate based on the cost model of Q2, a pressure gate with start/stop watermarks, a per-step byte cap, hysteresis, and skipping sessions estimated to finish soon. Hyperparameters ($T{=}8$, $\theta{=}0.9$, watermarks 0.95/0.60) are tuned on 10 dev sessions, and results are reported on the other 38 with 3 arrival-order seeds.
+
+% \textbf{Correctness.} Compaction is lossless. Randomized tests check page-table invariants and bit-exact payloads and compare paged attention with a dense reference (max error $2.4\times10^{-7}$). With its KV cache in the page pool and compaction every 4 steps, Qwen produces the same 96 greedy tokens as without compaction (max logit difference 0.047, FP16 rounding), and all 539{,}812 checks made during the policy replays pass.
+
+\section{Results}\label{sec:results}
+
+\subsection{Q1: Reclaimable memory}
+
+We count reclaimable pages as pages in use $-\lceil\text{kept tokens}/\text{page size}\rceil$ per page table. Fig.~\ref{fig:e1} shows how this fraction develops over a session. Averaged over the second half of each session, 27.4\% of pages in use are reclaimable in the multi-turn scenario. Prefill compression creates most of the holes: replaying only decode-phase evictions leaves 7.9\% (multi-turn) and 1.1\% (single-turn). Slot reuse removes about a third of the multi-turn waste and almost none of the single-turn waste, because one write per step cannot refill holes created in bulk. Larger pages fragment more (27.4\%, 32.1\% and 36.1\% for page sizes 16, 32 and 64), and the single-turn scenario reaches 45.3\% after its one compression.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\linewidth]{e1a_reclaimable_curve.pdf}
+    \caption{Mean reclaimable pages over normalized session progress (page size 16, 48 sessions). Panel (b) shows the last 10\% of each session, where the single-turn compression happens.}
+    \label{fig:e1}
+\end{figure}
+
+\subsection{Q2: Cost of compaction}
+
+The copy cost fits $\text{cost}(n)=a+b\,n$ for $n$ pages, with $a\approx3.5\,\mu$s (one kernel launch, independent of page size) and $b$ within 1--3\% of the bandwidth bound $2\cdot\text{page bytes}/1518$\,GB/s. Moving 1{,}024 token slots takes 7.1\,$\mu$s, while a Hugging Face decode step takes 6.5--7.0\,ms at batch 1--32 (roofline 2.1--3.3\,ms). Over all policy replays, compaction takes at most 0.5\% of step time in the multi-turn scenario and 0.9\% for the online policies in the single-turn scenario. Running the copy on a second CUDA stream is 5\% slower than inline, since the copies are too small to overlap. Paged attention runs equally fast on scattered and contiguous layouts (ratio 0.999--1.002), so the benefit of compaction is memory and concurrency.
+
+\subsection{Q3: Policy comparison}
+
+We express pool size as a ratio to the minimum footprint, i.e.\ all 38 test sessions at their budget with perfect compaction (1.04\,GB). We measure session throughput as the number of completed sessions per second of simulated time. Figs.~\ref{fig:e4a} and~\ref{fig:e4s} show concurrency, session throughput and bytes moved for both scenarios.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{e4_main_s-agent.pdf}
+    \caption{Multi-turn scenario: (a) average concurrency, (b) session throughput, (c) MB moved per 1k tokens (dots are seeds) vs.\ pool size.}
+    \label{fig:e4a}
+\end{figure}
+
+\textbf{Multi-turn.} Compaction is required at pool sizes of 1.3 or less, where Never deadlocks in every seed. From pool size 1.4, Never completes all sessions. Every compacting policy completes 38/38 at every pool size with the same session throughput (1.913--1.922 sessions/s), because copies are this cheap, so bytes moved is what separates them. Ours is the cheapest online policy: at pool size 1.1 it moves 2.11\,MB per 1k tokens, against 2.30 for Eager-per-turn and 3.16--3.24 for Every-step, Threshold and Periodic (8--13\% and 35--39\% less across pool sizes 1.1--1.3). The Oracle moves 0.46--1.27\,MB/1k. From pool size 1.7, Ours moves nothing, while Eager-per-turn moves 2.30\,MB/1k at every pool size.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{e4_main_s-single.pdf}
+    \caption{Single-turn scenario, same panels as Fig.~\ref{fig:e4a}.}
+    \label{fig:e4s}
+\end{figure}
+
+\textbf{Single-turn.} Here compaction raises throughput directly. At pool sizes 1.2--1.7, Eager-per-turn holds about 31 concurrent sessions and reaches 46--47 sessions/s, against about 17 and 27 for Never. Ours runs at Never's level in this range: at pool size 1.2, peak pool usage is 0.917, under its 0.95 start watermark, while admission of the next session waits for pages on 87 of 211 steps. In this scenario the signal that matters is admission demand, not occupancy.
+
+\section{Discussion and Future Work}\label{sec:plan}
+
+\textbf{Summary of the current method.} In the multi-turn scenario, Ours moves the fewest bytes of all online policies, 8--13\% below Eager-per-turn, and it stops moving data once the pool has slack (from pool size 1.7). In the single-turn scenario, Ours does not trigger at pool sizes 1.2--1.7 and matches Never, 42\% below Eager-per-turn in session throughput.
+
+\textbf{Where the problem lies.} Two findings explain these results. First, copies are cheap, at most 0.5\% of step time, so every compacting policy reaches the same session throughput and a policy can only gain on bytes moved. Second, the pressure gate reads pool occupancy alone. In the single-turn scenario, large prefills block admission while occupancy is still below the start watermark (0.917 against 0.95 at pool size 1.2, with admission blocked on 87 of 211 steps). The key decision is therefore when to start compacting, and the signal for it is admission demand.
+
+\textbf{Future work.}
+\begin{enumerate}
+    \item \textbf{Admission-aware trigger:} compact when the next session cannot be admitted, then retune and rerun all policy experiments.
+    \item \textbf{Costlier copies:} test larger budgets, a second model and the roofline step time, where copies take a larger share of each step and the break-even gate and byte cap have more to decide.
+\end{enumerate}
+
+{\small\begin{tabularx}{\linewidth}{@{}p{2.4cm}Xp{6.2cm}@{}}
+\toprule
+\textbf{Dates (2026)} & \textbf{Proposed plan} & \textbf{Status} \\
+\midrule
+Oct 2--8 & Environment, traces, Step 1 & Done \\
+Oct 9--22 & Page pool, policies, correctness, main experiments & Done \\
+Oct 29 & Midterm report & This report \\
+Oct 30--Nov 12 & Ablations, sensitivity, overhead & In progress (load sweep and ablation done) \\
+Nov 13--23 & Where it helps and fails, prepare talk & Not started \\
+Nov 24 / Dec 1 & Final presentation and final report & Not started \\
+\bottomrule
+\end{tabularx}}
+
+% The project is \textbf{on schedule}. Every milestone up to the midterm is complete, and the load sweep and ablation planned for after the midterm are already done. Oct 30--Nov 5 is set aside for the admission-aware trigger and Nov 6--12 for the costlier-copy experiments.
+
+\vspace{-0.8em}
+\renewcommand{\refname}{\large References}
+\begin{thebibliography}{9}\footnotesize
+\setlength{\itemsep}{0pt}
+\bibitem{vllm} W.~Kwon et al. Efficient memory management for large language model serving with PagedAttention. In \emph{Proc.\ SOSP}, 2023.
+\bibitem{diffkv} Y.~Zhang et al. DiffKV: Differentiated memory management for large language models with parallel KV compaction. In \emph{Proc.\ SOSP}, 2025.
+\bibitem{h2o} Z.~Zhang et al. H$_2$O: Heavy-hitter oracle for efficient generative inference of large language models. In \emph{Proc.\ NeurIPS}, 2023.
+\bibitem{snapkv} Y.~Li et al. SnapKV: LLM knows what you are looking for before generation. arXiv:2404.14469, 2024.
+\end{thebibliography}
+
+\end{document}

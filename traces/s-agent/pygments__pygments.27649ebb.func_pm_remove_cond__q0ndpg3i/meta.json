@@ -1,0 +1,34 @@
+{
+  "session_id": "pygments__pygments.27649ebb.func_pm_remove_cond__q0ndpg3i",
+  "scenario": "s-agent",
+  "turn_prefill": [
+    910,
+    526,
+    0,
+    11,
+    0,
+    38,
+    0,
+    5858,
+    0,
+    129,
+    0
+  ],
+  "turn_decode": [
+    0,
+    0,
+    90,
+    0,
+    62,
+    0,
+    71,
+    0,
+    81,
+    0,
+    138
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

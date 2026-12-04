@@ -1,0 +1,30 @@
+{
+  "session_id": "pdfminer__pdfminer.six.1a8bd2f7.func_pm_remove_assign__6ren7glx",
+  "scenario": "s-agent",
+  "turn_prefill": [
+    910,
+    459,
+    0,
+    726,
+    0,
+    104,
+    0,
+    5585,
+    0
+  ],
+  "turn_decode": [
+    0,
+    0,
+    94,
+    0,
+    52,
+    0,
+    51,
+    0,
+    63
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

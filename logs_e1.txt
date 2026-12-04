@@ -1,0 +1,116 @@
+48 sessions in s-agent
+  [1/48] Project-MONAI__MONAI.a09c1f08.func_pm_class_ tok=  7292
+  [2/48] Project-MONAI__MONAI.a09c1f08.func_pm_op_cha tok=  6936
+  [3/48] Suor__funcy.207a7810.func_pm_remove_cond__wv tok=  3897
+  [4/48] agronholm__typeguard.b6a7e438.func_pm_ctrl_s tok=  7872
+  [5/48] alecthomas__voluptuous.a7a55f83.func_pm_clas tok=  2756
+  [6/48] amueller__word_cloud.ec24191c.func_pm_class_ tok=  7663
+  [7/48] arrow-py__arrow.1d70d009.func_pm_op_break_ch tok=  1878
+  [8/48] benoitc__gunicorn.bacbf8aa.func_pm_ctrl_shuf tok=  7847
+  [9/48] bottlepy__bottle.a8dfef30.func_pm_remove_con tok=  7483
+  [10/48] cantools__cantools.0c6a7871.func_pm_remove_c tok=  7864
+  [11/48] chardet__chardet.9630f238.func_pm_ctrl_inver tok=  8035
+  [12/48] chardet__chardet.9630f238.func_pm_op_swap__j tok=  5974
+  [13/48] cknd__stackprinter.219fcc52.func_pm_remove_a tok=  7954
+  [14/48] conan-io__conan.86f29e13.func_pm_class_rm_fu tok=  6139
+  [15/48] conan-io__conan.86f29e13.func_pm_remove_cond tok=  6724
+  [16/48] facebookresearch__fvcore.a491d5b9.func_pm_cl tok=  7504
+  [17/48] facelessuser__soupsieve.a8080d97.func_pm_ctr tok=  4816
+  [18/48] gruns__furl.da386f68.func_pm_ctrl_shuffle__x tok=  7925
+  [19/48] jaraco__inflect.c079a96a.func_pm_remove_assi tok=  2025
+  [20/48] jaraco__inflect.c079a96a.func_pm_remove_wrap tok=  1885
+  [21/48] jawah__charset_normalizer.1fdd6463.func_pm_c tok=  6637
+  [22/48] joke2k__faker.8b401a7d.func_pm_remove_assign tok=  1536
+  [23/48] kayak__pypika.1c9646f0.func_pm_class_rm_func tok=  5463
+  [24/48] kayak__pypika.1c9646f0.func_pm_ctrl_shuffle_ tok=  6810
+  [25/48] life4__textdistance.c3aca916.func_pm_op_chan tok=  8182
+  [26/48] luozhouyang__python-string-similarity.115aca tok=  7742
+  [27/48] mahmoud__boltons.3bfcfdd0.func_pm_remove_ass tok=  7881
+  [28/48] mahmoud__glom.fb3c4e76.func_pm_ctrl_invert_i tok=  8185
+  [29/48] matthewwithanm__python-markdownify.6258f5c3. tok=  6999
+  [30/48] msiemens__tinydb.10644a0e.func_pm_ctrl_inver tok=  8190
+  [31/48] msiemens__tinydb.10644a0e.func_pm_ctrl_shuff tok=  1793
+  [32/48] oauthlib__oauthlib.1fd52536.func_pm_remove_a tok=  8024
+  [33/48] pallets__click.fde47b4b.func_pm_ctrl_invert_ tok=  4945
+  [34/48] pallets__jinja.ada0a9a6.func_pm_remove_loop_ tok=  7624
+  [35/48] pdfminer__pdfminer.six.1a8bd2f7.func_pm_remo tok=  8044
+  [36/48] prettytable__prettytable.ca90b055.func_pm_ct tok=  8024
+  [37/48] pyasn1__pyasn1.0f07d724.func_pm_op_break_cha tok=  7783
+  [38/48] pyasn1__pyasn1.0f07d724.func_pm_remove_cond_ tok=  4796
+  [39/48] pygments__pygments.27649ebb.func_pm_class_rm tok=  1848
+  [40/48] pygments__pygments.27649ebb.func_pm_remove_c tok=  7914
+  [41/48] pytest-dev__iniconfig.16793ead.func_pm_remov tok=  7512
+  [42/48] pyupio__safety.7654596b.func_pm_op_change__o tok=  6414
+  [43/48] scrapy__scrapy.35212ec5.func_pm_ctrl_shuffle tok=  7843
+  [44/48] seperman__deepdiff.ed252022.func_pm_ctrl_inv tok=  7166
+  [45/48] sqlfluff__sqlfluff.50a1c4b6.func_pm_op_swap_ tok=  7293
+  [46/48] sunpy__sunpy.f8edfd5c.func_pm_op_change__6it tok=  7491
+  [47/48] tobymao__sqlglot.036601ba.func_pm_remove_ass tok=  2905
+  [48/48] tornadoweb__tornado.d5ac65c1.func_pm_class_r tok=  2681
+
+ page_size                         allocator  n_sessions  mean_frac_late  median_frac_late  mean_pages_late  mean_reclaimable_late  ev_prefill  ev_decode
+        16                       append_only          48        0.273812          0.215731      9928.288851            2354.970175    12171712    1774640
+        16 append_only_decode_evictions_only          48        0.078979          0.049506     15520.125359            1388.792121           0    1774640
+        16                        slot_reuse          48        0.174701          0.089157      8693.495449            1120.176773    12171712    1774640
+        32                       append_only          48        0.320792          0.268592      5318.104622            1520.295620    12171712    1774640
+        32                        slot_reuse          48        0.190243          0.095490      4441.812756             644.003754    12171712    1774640
+        64                       append_only          48        0.360729          0.314417      2854.627313             944.342115    12171712    1774640
+        64                        slot_reuse          48        0.201497          0.103416      2270.941108             360.655909    12171712    1774640
+48 sessions in s-single
+  [1/48] Project-MONAI__MONAI.a09c1f08.func_pm_class_ tok=  7004
+  [2/48] Project-MONAI__MONAI.a09c1f08.func_pm_op_cha tok=  6637
+  [3/48] Suor__funcy.207a7810.func_pm_remove_cond__wv tok=  3798
+  [4/48] agronholm__typeguard.b6a7e438.func_pm_ctrl_s tok=  5578
+  [5/48] alecthomas__voluptuous.a7a55f83.func_pm_clas tok=  2643
+  [6/48] amueller__word_cloud.ec24191c.func_pm_class_ tok=  4806
+  [7/48] arrow-py__arrow.1d70d009.func_pm_op_break_ch tok=  1788
+  [8/48] benoitc__gunicorn.bacbf8aa.func_pm_ctrl_shuf tok=  5683
+  [9/48] bottlepy__bottle.a8dfef30.func_pm_remove_con tok=  5161
+  [10/48] cantools__cantools.0c6a7871.func_pm_remove_c tok=  5716
+  [11/48] chardet__chardet.9630f238.func_pm_ctrl_inver tok=  7514
+  [12/48] chardet__chardet.9630f238.func_pm_op_swap__j tok=  5832
+  [13/48] cknd__stackprinter.219fcc52.func_pm_remove_a tok=  5953
+  [14/48] conan-io__conan.86f29e13.func_pm_class_rm_fu tok=  5934
+  [15/48] conan-io__conan.86f29e13.func_pm_remove_cond tok=  6613
+  [16/48] facebookresearch__fvcore.a491d5b9.func_pm_cl tok=  7379
+  [17/48] facelessuser__soupsieve.a8080d97.func_pm_ctr tok=  4692
+  [18/48] gruns__furl.da386f68.func_pm_ctrl_shuffle__x tok=  7816
+  [19/48] jaraco__inflect.c079a96a.func_pm_remove_assi tok=  1925
+  [20/48] jaraco__inflect.c079a96a.func_pm_remove_wrap tok=  1838
+  [21/48] jawah__charset_normalizer.1fdd6463.func_pm_c tok=  6465
+  [22/48] joke2k__faker.8b401a7d.func_pm_remove_assign tok=  1536
+  [23/48] kayak__pypika.1c9646f0.func_pm_class_rm_func tok=  5358
+  [24/48] kayak__pypika.1c9646f0.func_pm_ctrl_shuffle_ tok=  6656
+  [25/48] life4__textdistance.c3aca916.func_pm_op_chan tok=  7888
+  [26/48] luozhouyang__python-string-similarity.115aca tok=  5723
+  [27/48] mahmoud__boltons.3bfcfdd0.func_pm_remove_ass tok=  7697
+  [28/48] mahmoud__glom.fb3c4e76.func_pm_ctrl_invert_i tok=  7508
+  [29/48] matthewwithanm__python-markdownify.6258f5c3. tok=  6580
+  [30/48] msiemens__tinydb.10644a0e.func_pm_ctrl_inver tok=  8070
+  [31/48] msiemens__tinydb.10644a0e.func_pm_ctrl_shuff tok=  1715
+  [32/48] oauthlib__oauthlib.1fd52536.func_pm_remove_a tok=  7127
+  [33/48] pallets__click.fde47b4b.func_pm_ctrl_invert_ tok=  4841
+  [34/48] pallets__jinja.ada0a9a6.func_pm_remove_loop_ tok=  5711
+  [35/48] pdfminer__pdfminer.six.1a8bd2f7.func_pm_remo tok=  7878
+  [36/48] prettytable__prettytable.ca90b055.func_pm_ct tok=  7805
+  [37/48] pyasn1__pyasn1.0f07d724.func_pm_op_break_cha tok=  7597
+  [38/48] pyasn1__pyasn1.0f07d724.func_pm_remove_cond_ tok=  4664
+  [39/48] pygments__pygments.27649ebb.func_pm_class_rm tok=  1706
+  [40/48] pygments__pygments.27649ebb.func_pm_remove_c tok=  7562
+  [41/48] pytest-dev__iniconfig.16793ead.func_pm_remov tok=  6094
+  [42/48] pyupio__safety.7654596b.func_pm_op_change__o tok=  6292
+  [43/48] scrapy__scrapy.35212ec5.func_pm_ctrl_shuffle tok=  7354
+  [44/48] seperman__deepdiff.ed252022.func_pm_ctrl_inv tok=  6894
+  [45/48] sqlfluff__sqlfluff.50a1c4b6.func_pm_op_swap_ tok=  7172
+  [46/48] sunpy__sunpy.f8edfd5c.func_pm_op_change__6it tok=  7441
+  [47/48] tobymao__sqlglot.036601ba.func_pm_remove_ass tok=  2836
+  [48/48] tornadoweb__tornado.d5ac65c1.func_pm_class_r tok=  2609
+
+ page_size                         allocator  n_sessions  mean_frac_late  median_frac_late  mean_pages_late  mean_reclaimable_late  ev_prefill  ev_decode
+        16                       append_only          48        0.453288          0.477493      6676.481734            3092.481734    12171712     256760
+        16 append_only_decode_evictions_only          48        0.011067          0.008391     19626.866986             171.533653           0     256760
+        16                        slot_reuse          48        0.443478          0.468553      6565.838609            2981.838609    12171712     256760
+        32                       append_only          48        0.550678          0.580856      4136.504354            2344.504354    12171712     256760
+        32                        slot_reuse          48        0.543841          0.576267      4083.871939            2291.871939    12171712     256760
+        64                       append_only          48        0.628527          0.665810      2569.712214            1673.712214    12171712     256760
+        64                        slot_reuse          48        0.624171          0.662248      2545.299057            1649.299057    12171712     256760

@@ -1,0 +1,26 @@
+{
+  "session_id": "chardet__chardet.9630f238.func_pm_op_swap__j66x9h5w",
+  "scenario": "s-agent",
+  "turn_prefill": [
+    910,
+    805,
+    0,
+    594,
+    0,
+    3421,
+    0
+  ],
+  "turn_decode": [
+    0,
+    0,
+    102,
+    0,
+    82,
+    0,
+    60
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

@@ -1,0 +1,59 @@
+# ---- local environments / caches (multi-GB, never commit) ----
+.venv/
+.hf_cache/
+.uv-cache/
+.pytest_cache/
+.ipynb_checkpoints/
+__pycache__/
+*.py[cod]
+*.so
+.cache/
+wandb/
+mlruns/
+
+# ---- secrets / machine-local config ----
+.env
+.env.*
+*.pem
+*.key
+.netrc
+
+# ---- editor / OS noise ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# ---- scratch / interrupted-run residue ----
+*.tmp
+*.bak
+*.orig
+core
+core.*
+nohup.out
+
+# ---- run artefacts that are cheap to regenerate ----
+# (traces/, results/, figures/ and tables/ ARE tracked: they are the evidence
+#  behind RESULTS.md and total ~14 MB. Uncomment the lines below if the repo
+#  size becomes a problem and you prefer to ship only the scripts.)
+# traces/
+# results/e1/*.npz
+# figures/
+
+# ---- LaTeX report: build intermediates and the local template archive ----
+# (midterm.tex, midterm.pdf and uofl.jpg are tracked)
+latex/template/
+latex/*.aux
+latex/*.log
+latex/*.out
+latex/*.fls
+latex/*.fdb_latexmk
+latex/*.synctex.gz
+latex/*.toc
+latex/*.bbl
+latex/*.blg
+
+# gitignore itself is tracked despite the .env pattern above
+!.gitignore

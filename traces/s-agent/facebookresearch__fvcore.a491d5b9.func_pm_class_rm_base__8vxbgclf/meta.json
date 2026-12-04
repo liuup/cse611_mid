@@ -1,0 +1,26 @@
+{
+  "session_id": "facebookresearch__fvcore.a491d5b9.func_pm_class_rm_base__8vxbgclf",
+  "scenario": "s-agent",
+  "turn_prefill": [
+    910,
+    634,
+    0,
+    122,
+    0,
+    5622,
+    0
+  ],
+  "turn_decode": [
+    0,
+    0,
+    91,
+    0,
+    65,
+    0,
+    60
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

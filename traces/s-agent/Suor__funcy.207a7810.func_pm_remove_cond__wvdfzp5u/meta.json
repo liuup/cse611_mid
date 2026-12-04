@@ -1,0 +1,26 @@
+{
+  "session_id": "Suor__funcy.207a7810.func_pm_remove_cond__wvdfzp5u",
+  "scenario": "s-agent",
+  "turn_prefill": [
+    910,
+    557,
+    0,
+    14,
+    0,
+    2219,
+    0
+  ],
+  "turn_decode": [
+    0,
+    0,
+    98,
+    0,
+    53,
+    0,
+    46
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

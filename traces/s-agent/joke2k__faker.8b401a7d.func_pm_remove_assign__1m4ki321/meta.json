@@ -1,0 +1,18 @@
+{
+  "session_id": "joke2k__faker.8b401a7d.func_pm_remove_assign__1m4ki321",
+  "scenario": "s-agent",
+  "turn_prefill": [
+    910,
+    529,
+    0
+  ],
+  "turn_decode": [
+    0,
+    0,
+    97
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

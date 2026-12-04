@@ -1,0 +1,16 @@
+{
+  "session_id": "prettytable__prettytable.ca90b055.func_pm_ctrl_shuffle__a0ej9ceh",
+  "scenario": "s-single",
+  "turn_prefill": [
+    7710,
+    0
+  ],
+  "turn_decode": [
+    0,
+    95
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

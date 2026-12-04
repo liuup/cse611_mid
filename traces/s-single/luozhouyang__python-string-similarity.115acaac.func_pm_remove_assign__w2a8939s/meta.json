@@ -1,0 +1,16 @@
+{
+  "session_id": "luozhouyang__python-string-similarity.115acaac.func_pm_remove_assign__w2a8939s",
+  "scenario": "s-single",
+  "turn_prefill": [
+    5616,
+    0
+  ],
+  "turn_decode": [
+    0,
+    107
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}

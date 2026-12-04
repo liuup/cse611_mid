@@ -1,0 +1,16 @@
+{
+  "session_id": "Project-MONAI__MONAI.a09c1f08.func_pm_class_rm_base__l9cm8ewv",
+  "scenario": "s-single",
+  "turn_prefill": [
+    6893,
+    0
+  ],
+  "turn_decode": [
+    0,
+    111
+  ],
+  "budget": 1024,
+  "page_size": 16,
+  "n_layers": 28,
+  "n_kv_heads": 2
+}
